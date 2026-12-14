@@ -53,7 +53,7 @@ static const gx_static_menu_item gx_root_items[] = {
       "Вывод звука и параметры каналов, предоставляемые ядром.", GX_SETTINGS_PAGE_AUDIO },
     { GX_SETTINGS_ITEM_SUBMENU, "settings.controls", "Управление",
       "Ввод игроков 1 и 2 и поддерживаемые параметры управления ядра.", GX_SETTINGS_PAGE_CONTROLS },
-    { GX_SETTINGS_ITEM_SUBMENU, "settings.game_saves", "Игра и сохранения",
+    { GX_SETTINGS_ITEM_SUBMENU, "settings.game_saves", "Система и совместимость",
       "Регион системы, эмулируемое оборудование и параметры совместимости.", GX_SETTINGS_PAGE_GAME_SAVES },
     { GX_SETTINGS_ITEM_SUBMENU, "settings.system", "Система",
       "Восстановление стандартных параметров и системные действия.", GX_SETTINGS_PAGE_SYSTEM },
@@ -99,7 +99,7 @@ static const gx_static_menu_item gx_control_items[] = {
       "Геймпад Xbox, слот 1, назначен на порт игрока 2.",
       GX_SETTINGS_PAGE_ROOT },
     { GX_SETTINGS_ITEM_SLIDER, "controls.deadzone", "Мёртвая зона стиков",
-      "Игнорировать небольшие случайные отклонения стиков. Значение применяется отдельно к обоим геймпадам.",
+      "Игнорировать небольшие случайные отклонения стиков. Одинаковое значение применяется к обоим геймпадам.",
       GX_SETTINGS_PAGE_ROOT }
 };
 
@@ -137,7 +137,7 @@ static const char *gx_page_title(gx_settings_page_id page)
     case GX_SETTINGS_PAGE_COLOUR: return "Цвет и ТВ-фильтры";
     case GX_SETTINGS_PAGE_AUDIO: return "Звук";
     case GX_SETTINGS_PAGE_CONTROLS: return "Управление";
-    case GX_SETTINGS_PAGE_GAME_SAVES: return "Игра и сохранения";
+    case GX_SETTINGS_PAGE_GAME_SAVES: return "Система и совместимость";
     case GX_SETTINGS_PAGE_SYSTEM: return "Система";
     case GX_SETTINGS_PAGE_MENU_STYLE: return "Стиль меню";
     default: return "Настройки";
@@ -415,6 +415,19 @@ bool gx_settings_menu_get_item(const gx_settings_menu *menu,
 
         if (source->kind == GX_SETTINGS_ITEM_SUBMENU)
             return true;
+
+        if (strcmp(source->id, "controls.p1") == 0 ||
+            strcmp(source->id, "controls.p2") == 0) {
+            const unsigned port = strcmp(source->id, "controls.p1") == 0
+                ? 0U : 1U;
+            const bool connected = gx_host_ready(menu) &&
+                menu->host->input.sample[port].connected;
+            item->value_text = connected
+                ? "ПОДКЛЮЧЁН"
+                : "НЕ ПОДКЛЮЧЁН";
+            item->enabled = gx_host_ready(menu);
+            return true;
+        }
 
         if (strcmp(source->id, "display.aspect") == 0) {
             const gx_video_settings *video =
