@@ -64,6 +64,14 @@ static gx_settings_menu g_settings_menu;
 static char g_rom_search[GX_LAUNCHER_SEARCH_MAX] = {};
 static int g_settings_repeat_direction = 0;
 static unsigned g_settings_repeat_frames = 0U;
+static int g_settings_horizontal_repeat_direction = 0;
+static unsigned g_settings_horizontal_repeat_frames = 0U;
+static int g_library_right_repeat_direction = 0;
+static unsigned g_library_right_repeat_frames = 0U;
+static int g_library_filter_repeat_direction = 0;
+static unsigned g_library_filter_repeat_frames = 0U;
+static int g_library_trigger_repeat_direction = 0;
+static unsigned g_library_trigger_repeat_frames = 0U;
 static bool g_settings_chord_latched = false;
 static gx_rom_entry g_rom_entries[kMaxRoms];
 static bool g_favorites[kMaxRoms];
@@ -700,58 +708,87 @@ static bool start_selected_rom()
     return true;
 }
 
+static bool navigation_repeat(int direction,
+                              int *last_direction,
+                              unsigned *repeat_frames,
+                              unsigned initial_delay,
+                              unsigned repeat_interval)
+{
+    if (last_direction == nullptr || repeat_frames == nullptr ||
+        repeat_interval == 0U)
+        return false;
+    if (direction == 0) {
+        *last_direction = 0;
+        *repeat_frames = 0U;
+        return false;
+    }
+    if (direction != *last_direction) {
+        *last_direction = direction;
+        *repeat_frames = 0U;
+        return true;
+    }
+    ++(*repeat_frames);
+    if (*repeat_frames < initial_delay)
+        return false;
+    return ((*repeat_frames - initial_delay) % repeat_interval) == 0U;
+}
+
 static void handle_settings_input(const INPUT_STATE &physical,
                                   uint16_t pressed)
 {
     gx_settings_menu_result result = GX_SETTINGS_MENU_NO_CHANGE;
     const uint16_t held = physical.gamepad.buttons;
-    /* Either analog stick can navigate settings; prefer the left stick when both move. */
+    constexpr int16_t deadzone = 16000;
     const int16_t left_x = physical.gamepad.thumb_lx;
     const int16_t left_y = physical.gamepad.thumb_ly;
     const int16_t right_x = physical.gamepad.thumb_rx;
     const int16_t right_y = physical.gamepad.thumb_ry;
-    const bool left_active = left_x > 18000 || left_x < -18000 ||
-                             left_y > 18000 || left_y < -18000;
-    const int16_t stick_x = left_active ? left_x : right_x;
-    const int16_t stick_y = left_active ? left_y : right_y;
-    int direction = 0;
-    gx_settings_menu_input navigation = GX_SETTINGS_INPUT_UP;
 
-    /* Edge-trigger once, then repeat at a controlled rate while held. */
-    if ((held & INPUT_GAMEPAD_DPAD_UP) != 0U || stick_y > 18000) {
-        direction = 1;
-        navigation = GX_SETTINGS_INPUT_UP;
-    } else if ((held & INPUT_GAMEPAD_DPAD_DOWN) != 0U || stick_y < -18000) {
-        direction = 2;
-        navigation = GX_SETTINGS_INPUT_DOWN;
-    } else if ((held & INPUT_GAMEPAD_DPAD_LEFT) != 0U || stick_x < -18000) {
-        direction = 3;
-        navigation = GX_SETTINGS_INPUT_LEFT;
-    } else if ((held & INPUT_GAMEPAD_DPAD_RIGHT) != 0U || stick_x > 18000) {
-        direction = 4;
-        navigation = GX_SETTINGS_INPUT_RIGHT;
+    /* Left Y selects rows; right X changes values. Either stick works alone. */
+    const bool left_vertical_active =
+        left_y > deadzone || left_y < -deadzone;
+    const bool right_horizontal_active =
+        right_x > deadzone || right_x < -deadzone;
+    const int16_t vertical_axis = left_vertical_active ? left_y : right_y;
+    const int16_t horizontal_axis =
+        right_horizontal_active ? right_x : left_x;
+
+    int vertical_direction = 0;
+    int horizontal_direction = 0;
+    gx_settings_menu_input vertical_input = GX_SETTINGS_INPUT_UP;
+    gx_settings_menu_input horizontal_input = GX_SETTINGS_INPUT_LEFT;
+
+    if ((held & INPUT_GAMEPAD_DPAD_UP) != 0U ||
+        vertical_axis > deadzone) {
+        vertical_direction = 1;
+        vertical_input = GX_SETTINGS_INPUT_UP;
+    } else if ((held & INPUT_GAMEPAD_DPAD_DOWN) != 0U ||
+               vertical_axis < -deadzone) {
+        vertical_direction = 2;
+        vertical_input = GX_SETTINGS_INPUT_DOWN;
     }
 
-    if (direction == 0) {
-        g_settings_repeat_direction = 0;
-        g_settings_repeat_frames = 0U;
-    } else {
-        const bool direction_changed =
-            direction != g_settings_repeat_direction;
-        if (direction_changed) {
-            g_settings_repeat_direction = direction;
-            g_settings_repeat_frames = 0U;
-        } else if (g_settings_repeat_frames < 18U) {
-            ++g_settings_repeat_frames;
-        } else if (((g_settings_repeat_frames - 18U) % 5U) == 0U) {
-            result = gx_settings_menu_handle_input(&g_settings_menu, navigation);
-            ++g_settings_repeat_frames;
-        } else {
-            ++g_settings_repeat_frames;
-        }
+    if ((held & INPUT_GAMEPAD_DPAD_LEFT) != 0U ||
+        horizontal_axis < -deadzone) {
+        horizontal_direction = 3;
+        horizontal_input = GX_SETTINGS_INPUT_LEFT;
+    } else if ((held & INPUT_GAMEPAD_DPAD_RIGHT) != 0U ||
+               horizontal_axis > deadzone) {
+        horizontal_direction = 4;
+        horizontal_input = GX_SETTINGS_INPUT_RIGHT;
+    }
 
-        if (direction_changed)
-            result = gx_settings_menu_handle_input(&g_settings_menu, navigation);
+    if (navigation_repeat(vertical_direction,
+                          &g_settings_repeat_direction,
+                          &g_settings_repeat_frames, 18U, 5U)) {
+        result = gx_settings_menu_handle_input(
+            &g_settings_menu, vertical_input);
+    }
+    if (navigation_repeat(horizontal_direction,
+                          &g_settings_horizontal_repeat_direction,
+                          &g_settings_horizontal_repeat_frames, 12U, 3U)) {
+        result = gx_settings_menu_handle_input(
+            &g_settings_menu, horizontal_input);
     }
 
     if ((pressed & INPUT_GAMEPAD_A) != 0U)
@@ -766,9 +803,9 @@ static void handle_settings_input(const INPUT_STATE &physical,
             (void)save_settings(false);
         }
     }
-
     (void)result;
 }
+
 static void toggle_launcher_settings()
 {
     const bool leaving_settings = g_settings_page;
@@ -779,6 +816,37 @@ static void toggle_launcher_settings()
         (void)gx_settings_menu_show(&g_settings_menu);
         g_settings_repeat_direction = 0;
         g_settings_repeat_frames = 0U;
+        g_settings_horizontal_repeat_direction = 0;
+        g_settings_horizontal_repeat_frames = 0U;
+    }
+}
+
+static void cycle_launcher_tab(int delta)
+{
+    int current = 0;
+    int next;
+    if (delta == 0)
+        return;
+    if (g_settings_page)
+        current = 1;
+    else if (g_achievements_page)
+        current = 2;
+    else if (g_authors_page)
+        current = 3;
+    next = (current + delta + 4) % 4;
+
+    if (g_settings_page)
+        (void)save_settings(false);
+    g_settings_page = next == 1;
+    g_achievements_page = next == 2;
+    g_authors_page = next == 3;
+
+    if (g_settings_page) {
+        (void)gx_settings_menu_show(&g_settings_menu);
+        g_settings_repeat_direction = 0;
+        g_settings_repeat_frames = 0U;
+        g_settings_horizontal_repeat_direction = 0;
+        g_settings_horizontal_repeat_frames = 0U;
     }
 }
 
@@ -788,10 +856,6 @@ static void process_launcher_input()
     const uint16_t buttons = physical.gamepad.buttons;
     const uint16_t pressed =
         static_cast<uint16_t>(buttons & ~g_previous_buttons);
-
-    /* START and the L3+R3 chord open settings on the initial press.
-     * The latch prevents repeat toggles until both stick clicks are released.
-     * SELECT/START remain untouched while a ROM is running. */
     const bool start_pressed = (pressed & INPUT_GAMEPAD_START) != 0U;
     if (start_pressed)
         toggle_launcher_settings();
@@ -810,9 +874,68 @@ static void process_launcher_input()
     if (g_settings_page) {
         handle_settings_input(physical, pressed);
     } else {
+        if ((pressed & INPUT_GAMEPAD_LEFT_SHOULDER) != 0U)
+            cycle_launcher_tab(-1);
+        if ((pressed & INPUT_GAMEPAD_RIGHT_SHOULDER) != 0U)
+            cycle_launcher_tab(1);
+
+        /* Left stick / D-pad drive precise ImGui focus navigation.
+         * Right stick supplies accelerated list movement and category switching. */
+        if (!g_authors_page && !g_achievements_page) {
+            constexpr int16_t deadzone = 16000;
+            const int16_t right_x = physical.gamepad.thumb_rx;
+            const int16_t right_y = physical.gamepad.thumb_ry;
+            int page_direction = 0;
+            if (right_y > deadzone)
+                page_direction = 1;
+            else if (right_y < -deadzone)
+                page_direction = 2;
+
+            if (navigation_repeat(page_direction,
+                                  &g_library_right_repeat_direction,
+                                  &g_library_right_repeat_frames, 10U, 3U)) {
+                gx_launcher_model_page(
+                    &g_library, page_direction == 1 ? -1 : 1, 8U);
+            }
+
+            int filter_direction = 0;
+            if (right_x < -deadzone)
+                filter_direction = 3;
+            else if (right_x > deadzone)
+                filter_direction = 4;
+
+            if (navigation_repeat(filter_direction,
+                                  &g_library_filter_repeat_direction,
+                                  &g_library_filter_repeat_frames, 16U, 8U)) {
+                unsigned filter = static_cast<unsigned>(g_library.filter);
+                filter = (filter + (filter_direction == 3 ? 2U : 1U)) % 3U;
+                (void)gx_launcher_model_set_filter(
+                    &g_library, static_cast<gx_launcher_filter>(filter));
+            }
+
+            int trigger_direction = 0;
+            if (physical.gamepad.left_trigger >= 160U)
+                trigger_direction = 1;
+            else if (physical.gamepad.right_trigger >= 160U)
+                trigger_direction = 2;
+
+            if (navigation_repeat(trigger_direction,
+                                  &g_library_trigger_repeat_direction,
+                                  &g_library_trigger_repeat_frames, 12U, 4U)) {
+                gx_launcher_model_page(
+                    &g_library, trigger_direction == 1 ? -1 : 1, 8U);
+            }
+        } else {
+            (void)navigation_repeat(0, &g_library_right_repeat_direction,
+                                    &g_library_right_repeat_frames, 10U, 3U);
+            (void)navigation_repeat(0, &g_library_filter_repeat_direction,
+                                    &g_library_filter_repeat_frames, 16U, 8U);
+            (void)navigation_repeat(0, &g_library_trigger_repeat_direction,
+                                    &g_library_trigger_repeat_frames, 12U, 4U);
+        }
+
         if ((pressed & INPUT_GAMEPAD_X) != 0U &&
-            gx_launcher_model_current(&g_library) != nullptr)
-        {
+            gx_launcher_model_current(&g_library) != nullptr) {
             (void)gx_launcher_model_toggle_favorite(&g_library);
             (void)save_launcher_state();
         }
@@ -822,20 +945,29 @@ static void process_launcher_input()
             (void)gx_launcher_model_set_sort(
                 &g_library, static_cast<gx_launcher_sort>(next));
         }
-        if ((pressed & INPUT_GAMEPAD_BACK) != 0U) {
-            if (g_authors_page)
-                g_authors_page = false;
-            else if (g_achievements_page)
-                g_achievements_page = false;
-            else
-                g_exit_confirmation = true;
-        }
-    }
 
-    /* Settings writes are deferred until an explicit exit/save point. */
+        /* B is a true back action with a predictable fallback to the root. */
+        if ((pressed & INPUT_GAMEPAD_B) != 0U) {
+            if (g_authors_page || g_achievements_page) {
+                g_authors_page = false;
+                g_achievements_page = false;
+            } else if (g_exit_confirmation) {
+                g_exit_confirmation = false;
+            } else if (g_rom_search[0] != '\'0') {
+                g_rom_search[0] = '\'0';
+                (void)gx_launcher_model_set_search(&g_library, g_rom_search);
+            } else if (g_library.filter != GX_LAUNCHER_FILTER_ALL) {
+                (void)gx_launcher_model_set_filter(
+                    &g_library, GX_LAUNCHER_FILTER_ALL);
+            } else {
+                g_exit_confirmation = true;
+            }
+        }
+        if ((pressed & INPUT_GAMEPAD_BACK) != 0U)
+            g_exit_confirmation = true;
+    }
     g_previous_buttons = buttons;
 }
-
 
 static void draw_header();
 
@@ -1171,6 +1303,8 @@ static void draw_header()
     ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 118.0f);
     ImGui::TextDisabled("%u ИГР",
         static_cast<unsigned>(g_scan_result.count));
+    ImGui::TextDisabled(
+        "ЛЕВЫЙ СТИК / D-PAD — ВЫБОР    ПРАВЫЙ СТИК — БЫСТРАЯ ПРОКРУТКА    LB/RB — РАЗДЕЛЫ");
     ImGui::Separator();
 }
 
@@ -1656,8 +1790,8 @@ static void draw_settings()
 
     ImGui::Separator();
     ImGui::TextDisabled(
-        "ВВЕРХ / ВНИЗ — ВЫБОР     ВЛЕВО / ВПРАВО — ИЗМЕНЕНИЕ     "
-        "A — ОТКРЫТЬ / ПРИМЕНИТЬ     B — НАЗАД");
+        "ЛЕВЫЙ СТИК / D-PAD — ВЫБОР     ПРАВЫЙ СТИК — ИЗМЕНЕНИЕ / БЫСТРАЯ НАВИГАЦИЯ     "
+        "A — ПОДТВЕРДИТЬ     B — НАЗАД");
     ImGui::EndChild();
 }
 

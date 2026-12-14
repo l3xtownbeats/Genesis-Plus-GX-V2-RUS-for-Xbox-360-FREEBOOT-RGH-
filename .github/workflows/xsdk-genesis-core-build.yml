@@ -181,3 +181,97 @@ jobs:
           path: out/xbox360-xex/
           if-no-files-found: error
           retention-days: 30
+
+  package-full-install:
+    name: Assemble the complete Xbox 360 installation package
+    runs-on: ubuntu-22.04
+    needs: build-xbox360-xex
+    timeout-minutes: 20
+    steps:
+      - name: Check out the exact source archive
+        uses: actions/checkout@v4
+      - name: Install RAR and ZIP tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full zip
+      - name: Download the freshly built native XEX
+        uses: actions/download-artifact@v4
+        with:
+          name: genesis-plus-gx-xbox360-xex
+          path: build/xex
+      - name: Extract the original release and assemble the full package
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ARCHIVE="Genesis Plus GX V2 RUS XBOX360.rar"
+          test -s "$ARCHIVE"
+          7z t "$ARCHIVE"
+          mkdir -p out/package
+          7z x -y -o"$PWD/out/package" "$ARCHIVE"
+          ROOT="$PWD/out/package/Genesis Plus GX V2 RUS XBOX360"
+          test -s "$ROOT/default.xex"
+          test -s "$ROOT/rarch_scene_skin.xur"
+          test -s "$ROOT/media/rarch_scene_skin.xur"
+          test -s "$ROOT/media/Main.xma"
+          test -s "$ROOT/media/hd/Screenshot_68.png"
+          test -d "$ROOT/roms"
+          test -d "$ROOT/system"
+          test -d "$ROOT/savestates"
+          test -d "$ROOT/savefiles"
+          test -d "$ROOT/playlists"
+          NEW_XEX="$(find build/xex -type f -name '*.xex' -print -quit)"
+          test -n "$NEW_XEX"
+          test -s "$NEW_XEX"
+          mv "$ROOT/default.xex" "$ROOT/default_retroarch_original.xex"
+          cp "$NEW_XEX" "$ROOT/default.xex"
+          cp "$NEW_XEX" "$ROOT/genesis_plus_gx_xbox360.xex"
+          mkdir -p "$ROOT/saves"
+          cat > "$ROOT/saves/README.txt" <<'EOF'
+          GENESIS PLUS GX PREMIUM
+          Runtime save states and launcher data are stored in this folder.
+          Original savefiles/ and savestates/ from the source release are preserved.
+          EOF
+          cat > "$ROOT/INSTALL_PREMIUM_RU.txt" <<'EOF'
+          GENESIS PLUS GX PREMIUM — XBOX 360 FREEBOOT/RGH
+          ЗАПУСК:
+          1. Скопируйте папку "Genesis Plus GX V2 RUS XBOX360" на FATX/USB/HDD.
+          2. Запустите default.xex.
+          3. Оригинальный RetroArch executable сохранён как
+             default_retroarch_original.xex — он не удалён и доступен для отката.
+          СОХРАНЁННАЯ НАЧИНКА ИЗ ОРИГИНАЛЬНОЙ СБОРКИ:
+          roms, system, savestates, savefiles, playlists, media, sram,
+          rarch_scene_skin.xur, retroarch.cfg и все вложенные ресурсы/шейдеры.
+          Новая оболочка использует roms, system и saves.
+          УПРАВЛЕНИЕ:
+          Левый стик / D-PAD — точная навигация по интерфейсу.
+          Правый стик — быстрая прокрутка списка и переключение фильтров.
+          LB / RB — переход между разделами.
+          LT / RT — прокрутка страниц списка.
+          A — выбрать / подтвердить; B — назад.
+          X — избранное; Y — сортировка; START — настройки.
+          L3 + R3 — игровое Quick Menu.
+          ВАЖНО:
+          Реальный запуск на конкретной консоли RGH/JTAG должен быть проверен
+          на устройстве отдельно.
+          EOF
+          (
+            cd "$ROOT"
+            find . -type f ! -name 'SHA256SUMS.txt' -print0 |
+              sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          )
+          cd out/package
+          zip -qr -9 ../GENESIS_PLUS_GX_PREMIUM_XBOX360_FULL.zip \
+            "Genesis Plus GX V2 RUS XBOX360"
+          cd ..
+          sha256sum GENESIS_PLUS_GX_PREMIUM_XBOX360_FULL.zip > ZIP_SHA256SUM.txt
+          test -s GENESIS_PLUS_GX_PREMIUM_XBOX360_FULL.zip
+          echo "Full package size: $(stat -c '%s' GENESIS_PLUS_GX_PREMIUM_XBOX360_FULL.zip) bytes"
+      - name: Upload complete installation ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: GENESIS-PLUS-GX-PREMIUM-XBOX360-FULL
+          path: |
+            out/GENESIS_PLUS_GX_PREMIUM_XBOX360_FULL.zip
+            out/ZIP_SHA256SUM.txt
+          if-no-files-found: error
+          retention-days: 30
