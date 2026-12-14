@@ -77,7 +77,7 @@ static void test_collect_encode_decode_apply_round_trip(void)
         GX_CORE_SETTINGS_OK);
 
     assert(gx_frontend_settings_codec_collect(
-        &source_host, pairs, 8U, core_workspace, 8U, core_keys, 8U,
+        &source_host, pairs, 16U, core_workspace, 8U, core_keys, 8U,
         base_values, &pair_count, &report) == GX_CONFIG_OK);
     assert(pair_count == 9U);
     assert(report.core_overrides == 1U);
