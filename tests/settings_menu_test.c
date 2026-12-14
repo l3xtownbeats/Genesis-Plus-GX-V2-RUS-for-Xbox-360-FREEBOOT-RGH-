@@ -212,7 +212,7 @@ static void test_graphics_menu_exposes_shader_profiles_and_fallback_filter(void)
     assert(gx_settings_menu_selected_index(&menu) == 1U);
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_RIGHT) ==
            GX_SETTINGS_MENU_VALUE_CHANGED);
-    assert(host.video_settings.shader_profile != initial_profile);
+    assert((int)host.video_settings.shader_profile != initial_profile);
     assert(gx_settings_menu_get_item(&menu, 1U, &shader));
     assert(shader.value == (int)host.video_settings.shader_profile);
     assert(gx_settings_menu_get_item(&menu, 2U, &quality));
