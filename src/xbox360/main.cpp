@@ -1937,17 +1937,37 @@ int main()
         apply_menu_style();
         ImGui_ImplXsdk_NewFrame(g_width, g_height);
         ImGui::NewFrame();
-        if (gx_libretro_host_is_loaded(&g_host))
+        if (gx_libretro_host_is_loaded(&g_host)) {
+            /* The gameplay viewport owns its own full-screen ImGui window. */
             draw_game();
-        else if (g_settings_page)
-            draw_settings();
-        else if (g_achievements_page)
-            draw_achievements();
-        else if (g_authors_page)
-            draw_authors();
-        else
-            draw_game_library();
-        draw_exit_confirmation();
+        } else {
+            /*
+             * All launcher screens and child panels share one real parent
+             * window. This keeps BeginChild/SetCursorPos calls valid and
+             * anchors the complete UI to the same 1280x720 coordinate grid.
+             */
+            ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+            ImGui::SetNextWindowSize(ImVec2(
+                static_cast<float>(g_width),
+                static_cast<float>(g_height)));
+            ImGui::Begin("##frontend-root", nullptr,
+                ImGuiWindowFlags_NoDecoration |
+                ImGuiWindowFlags_NoMove |
+                ImGuiWindowFlags_NoResize |
+                ImGuiWindowFlags_NoSavedSettings);
+
+            if (g_settings_page)
+                draw_settings();
+            else if (g_achievements_page)
+                draw_achievements();
+            else if (g_authors_page)
+                draw_authors();
+            else
+                draw_game_library();
+
+            draw_exit_confirmation();
+            ImGui::End();
+        }
         ImGui::Render();
 
         uint32_t backbuffer = 0U;
