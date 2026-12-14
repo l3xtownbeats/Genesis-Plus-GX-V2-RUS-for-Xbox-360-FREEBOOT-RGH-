@@ -101,7 +101,7 @@ static void test_collect_encode_decode_apply_round_trip(void)
 
     assert(gx_config_encode(pairs, pair_count, encoded, sizeof(encoded),
                             &encoded_bytes) == GX_CONFIG_OK);
-    assert(gx_config_decode(encoded, encoded_bytes, decoded, 8U,
+    assert(gx_config_decode(encoded, encoded_bytes, decoded, 16U,
                             &decoded_count) == GX_CONFIG_OK);
     assert(decoded_count == 9U);
 
