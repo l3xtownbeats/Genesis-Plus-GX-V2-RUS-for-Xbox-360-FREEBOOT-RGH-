@@ -42,7 +42,7 @@ static void bind_fake_core_options(gx_libretro_host *host)
     adapter->sources[0].value_count = 3U;
     adapter->sources[0].default_value = "auto";
 
-    adapter->sources[1].key = "fake_audio_output";
+    adapter->sources[1].key = "genesis_plus_gx_sound_output";
     adapter->sources[1].label = "Core Audio Output";
     adapter->sources[1].description = "Audio mode selected by the fake core.";
     adapter->sources[1].category = "audio";
@@ -307,14 +307,21 @@ static void test_core_options_are_inserted_into_matching_categories(void)
     assert(gx_settings_menu_selected_index(&menu) == 3U);
     assert(gx_settings_menu_get_item(&menu, 3U, &item));
     assert(item.from_core);
-    assert(strcmp(item.id, "fake_audio_output") == 0);
+    assert(strcmp(item.id, "genesis_plus_gx_sound_output") == 0);
     assert(item.choice_count == 2U);
+    assert(strcmp(item.value_text, "Стерео") == 0);
+    assert(item.help != NULL);
+    assert(strstr(item.help, "стереофонический") != NULL);
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_RIGHT) ==
            GX_SETTINGS_MENU_VALUE_CHANGED);
     assert(host.options.states[1].selected_value == 1U);
+    assert(gx_settings_menu_get_item(&menu, 3U, &item));
+    assert(strcmp(item.value_text, "Моно") == 0);
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_LEFT) ==
            GX_SETTINGS_MENU_VALUE_CHANGED);
     assert(host.options.states[1].selected_value == 0U);
+    assert(gx_settings_menu_get_item(&menu, 3U, &item));
+    assert(strcmp(item.value_text, "Стерео") == 0);
 
     /* The individually controlled PSG channel belongs to Audio as well. */
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_DOWN) ==
