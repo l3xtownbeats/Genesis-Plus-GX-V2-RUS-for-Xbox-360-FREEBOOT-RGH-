@@ -86,8 +86,14 @@ static const gx_static_menu_item gx_colour_items[] = {
 };
 
 static const gx_static_menu_item gx_audio_items[] = {
-    { GX_SETTINGS_ITEM_LABEL, "audio.info", "Параметры звука ядра",
-      "Здесь отображаются параметры, которые предоставляет ядро Genesis Plus GX.",
+    { GX_SETTINGS_ITEM_TOGGLE, "audio.muted", "Звук",
+      "Отключает весь звук эмулятора. Включение возвращает ранее выбранную громкость.",
+      GX_SETTINGS_PAGE_ROOT },
+    { GX_SETTINGS_ITEM_SLIDER, "audio.volume", "Громкость",
+      "Общая громкость выхода Xbox 360. Применяется без остановки игры и без дополнительной задержки ввода.",
+      GX_SETTINGS_PAGE_ROOT },
+    { GX_SETTINGS_ITEM_LABEL, "audio.core_options", "Параметры аудиоядра",
+      "Ниже отображаются реальные параметры звука, которые объявляет Genesis Plus GX.",
       GX_SETTINGS_PAGE_ROOT }
 };
 
@@ -416,6 +422,29 @@ bool gx_settings_menu_get_item(const gx_settings_menu *menu,
         if (source->kind == GX_SETTINGS_ITEM_SUBMENU)
             return true;
 
+        if (strcmp(source->id, "audio.muted") == 0) {
+            item->kind = GX_SETTINGS_ITEM_TOGGLE;
+            item->value = gx_host_ready(menu) &&
+                gx_libretro_host_get_audio_muted(menu->host) ? 1 : 0;
+            item->value_text = item->value ? "ВЫКЛ" : "ВКЛ";
+            item->enabled = gx_host_ready(menu);
+            return true;
+        }
+
+        if (strcmp(source->id, "audio.volume") == 0) {
+            item->kind = GX_SETTINGS_ITEM_SLIDER;
+            item->minimum = 0;
+            item->maximum = 100;
+            item->step = 5;
+            item->suffix = "%";
+            item->value = gx_host_ready(menu)
+                ? (int)gx_libretro_host_get_audio_volume(menu->host) : 100;
+            item->value_text = item->enabled
+                ? NULL : "НЕДОСТУПНО";
+            item->enabled = gx_host_ready(menu);
+            return true;
+        }
+
         if (strcmp(source->id, "controls.p1") == 0 ||
             strcmp(source->id, "controls.p2") == 0) {
             const unsigned port = strcmp(source->id, "controls.p1") == 0
@@ -693,6 +722,24 @@ static gx_settings_menu_result gx_adjust_item(gx_settings_menu *menu,
             : 1)) % GX_VIDEO_SHADER_PROFILE_COUNT;
         if (gx_libretro_host_set_video_shader_profile(
                 menu->host, (gx_video_shader_profile)next)) {
+            gx_mark_changed(menu);
+            return GX_SETTINGS_MENU_VALUE_CHANGED;
+        }
+    }
+
+    if (strcmp(item.id, "audio.muted") == 0) {
+        gx_libretro_host_set_audio_muted(menu->host, item.value == 0);
+        gx_mark_changed(menu);
+        return GX_SETTINGS_MENU_VALUE_CHANGED;
+    }
+
+    if (item.kind == GX_SETTINGS_ITEM_SLIDER &&
+        strcmp(item.id, "audio.volume") == 0) {
+        int value = item.value + direction * item.step;
+        if (value < item.minimum) value = item.minimum;
+        if (value > item.maximum) value = item.maximum;
+        if (value != item.value &&
+            gx_libretro_host_set_audio_volume(menu->host, (unsigned)value)) {
             gx_mark_changed(menu);
             return GX_SETTINGS_MENU_VALUE_CHANGED;
         }
