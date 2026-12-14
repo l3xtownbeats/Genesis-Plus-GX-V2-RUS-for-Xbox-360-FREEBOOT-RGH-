@@ -319,6 +319,18 @@ static void test_controls_deadzone_slider_updates_live_input(void)
            GX_SETTINGS_MENU_PAGE_CHANGED);
     assert(gx_settings_menu_current_page(&menu) == GX_SETTINGS_PAGE_CONTROLS);
 
+    /* Player connection state must reflect the latest sampled Xbox slots. */
+    assert(gx_settings_menu_get_item(&menu, 0U, &item));
+    assert(strcmp(item.value_text, "НЕ ПОДКЛЮЧЁН") == 0);
+    host.input.sample[0].connected = true;
+    assert(gx_settings_menu_get_item(&menu, 0U, &item));
+    assert(strcmp(item.value_text, "ПОДКЛЮЧЁН") == 0);
+    assert(gx_settings_menu_get_item(&menu, 1U, &item));
+    assert(strcmp(item.value_text, "НЕ ПОДКЛЮЧЁН") == 0);
+    host.input.sample[1].connected = true;
+    assert(gx_settings_menu_get_item(&menu, 1U, &item));
+    assert(strcmp(item.value_text, "ПОДКЛЮЧЁН") == 0);
+
     assert(gx_settings_menu_selected_index(&menu) == 2U);
     assert(gx_settings_menu_get_item(&menu, 2U, &item));
     assert(item.kind == GX_SETTINGS_ITEM_SLIDER);
