@@ -26,6 +26,31 @@ static bool gx_parse_deadzone(const char *text, unsigned *value)
     return true;
 }
 
+static bool gx_parse_unsigned_limit(const char *text,
+                                      unsigned limit,
+                                      unsigned *value)
+{
+    unsigned parsed = 0U;
+    const unsigned char *cursor = (const unsigned char *)text;
+
+    if (text == NULL || value == NULL || *cursor == 0U)
+        return false;
+
+    while (*cursor != 0U) {
+        unsigned digit;
+        if (*cursor < '0' || *cursor > '9')
+            return false;
+        digit = (unsigned)(*cursor - '0');
+        if (parsed > limit || parsed * 10U + digit > limit)
+            return false;
+        parsed = parsed * 10U + digit;
+        ++cursor;
+    }
+
+    *value = parsed;
+    return true;
+}
+
 static void gx_report_init(gx_frontend_settings_codec_report *report)
 {
     if (report != NULL)
@@ -50,7 +75,9 @@ gx_config_status gx_frontend_settings_codec_collect(
         "video.shader",
         "input.deadzone",
         "ui.theme",
-        "ui.scale"
+        "ui.scale",
+        "audio.volume",
+        "audio.muted"
     };
     const gx_video_settings *video;
     size_t override_count = 0U;
@@ -86,7 +113,8 @@ gx_config_status gx_frontend_settings_codec_collect(
     {
         const unsigned deadzone =
             gx_libretro_host_get_stick_deadzone(host);
-        if (deadzone > 50U || host->ui_theme > 2U || host->ui_scale > 2U)
+        if (deadzone > 50U || host->ui_theme > 2U || host->ui_scale > 2U ||
+            host->audio_volume_percent > 100U)
             return GX_CONFIG_INVALID_FORMAT;
 
         if (snprintf(base_values[0], GX_CONFIG_VALUE_MAX, "%s",
@@ -97,7 +125,11 @@ gx_config_status gx_frontend_settings_codec_collect(
                      (unsigned)video->shader_profile) < 0 ||
             snprintf(base_values[3], GX_CONFIG_VALUE_MAX, "%u", deadzone) < 0 ||
             snprintf(base_values[4], GX_CONFIG_VALUE_MAX, "%u", host->ui_theme) < 0 ||
-            snprintf(base_values[5], GX_CONFIG_VALUE_MAX, "%u", host->ui_scale) < 0)
+            snprintf(base_values[5], GX_CONFIG_VALUE_MAX, "%u", host->ui_scale) < 0 ||
+            snprintf(base_values[6], GX_CONFIG_VALUE_MAX, "%u",
+                     host->audio_volume_percent) < 0 ||
+            snprintf(base_values[7], GX_CONFIG_VALUE_MAX, "%u",
+                     host->audio_muted ? 1U : 0U) < 0)
             return GX_CONFIG_INVALID_FORMAT;
     }
 
@@ -248,6 +280,21 @@ gx_config_status gx_frontend_settings_codec_apply(
                 !gx_libretro_host_set_stick_deadzone(host, deadzone)) {
                 if (report != NULL)
                     ++report->invalid_values;
+            }
+        } else if (strcmp(key, "audio.volume") == 0) {
+            unsigned volume = 0U;
+            if (!gx_parse_unsigned_limit(value, 100U, &volume) ||
+                !gx_libretro_host_set_audio_volume(host, volume)) {
+                if (report != NULL)
+                    ++report->invalid_values;
+            }
+        } else if (strcmp(key, "audio.muted") == 0) {
+            unsigned muted = 0U;
+            if (!gx_parse_unsigned_limit(value, 1U, &muted)) {
+                if (report != NULL)
+                    ++report->invalid_values;
+            } else {
+                gx_libretro_host_set_audio_muted(host, muted != 0U);
             }
         } else if (strcmp(key, "ui.theme") == 0 ||
                    strcmp(key, "ui.scale") == 0) {
