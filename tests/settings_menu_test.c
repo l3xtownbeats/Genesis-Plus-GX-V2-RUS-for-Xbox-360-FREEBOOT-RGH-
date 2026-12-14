@@ -146,12 +146,14 @@ static void test_display_choice_updates_live_video_settings(void)
     assert(gx_settings_menu_current_page(&menu) == GX_SETTINGS_PAGE_ROOT);
 }
 
-static void test_graphics_toggle_changes_point_linear_and_quality_label(void)
+static void test_graphics_menu_exposes_shader_profiles_and_fallback_filter(void)
 {
     gx_libretro_host host;
     gx_settings_menu menu;
     gx_settings_menu_item_view smoothing;
+    gx_settings_menu_item_view shader;
     gx_settings_menu_item_view quality;
+    int initial_profile;
 
     memset(&host, 0, sizeof(host));
     host.initialized = true;
@@ -164,25 +166,58 @@ static void test_graphics_toggle_changes_point_linear_and_quality_label(void)
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_CONFIRM) ==
            GX_SETTINGS_MENU_PAGE_CHANGED);
     assert(gx_settings_menu_current_page(&menu) == GX_SETTINGS_PAGE_GRAPHICS);
+    assert(gx_settings_menu_selected_index(&menu) == 0U);
 
+    /* This toggle controls the ImGui fallback sampler, not the Xenos shader. */
     assert(gx_settings_menu_get_item(&menu, 0U, &smoothing));
     assert(smoothing.kind == GX_SETTINGS_ITEM_TOGGLE);
-    assert(strcmp(smoothing.label, "Сглаживание изображения") == 0);
+    assert(strcmp(smoothing.label, "Сглаживание резервного режима") == 0);
     assert(smoothing.value == 0);
     assert(strstr(smoothing.value_text, "ВЫКЛ") != NULL);
-    assert(gx_settings_menu_get_item(&menu, 1U, &quality));
+    assert(gx_video_settings_get_sampler_filter(&host.video_settings) ==
+           GX_VIDEO_SAMPLER_POINT);
+
+    /* The actual game-image filter is selected independently. */
+    assert(gx_settings_menu_get_item(&menu, 1U, &shader));
+    assert(shader.kind == GX_SETTINGS_ITEM_CHOICE);
+    assert(strcmp(shader.id, "graphics.shader_profile") == 0);
+    assert(shader.choice_count == GX_VIDEO_SHADER_PROFILE_COUNT);
+    initial_profile = shader.value;
+    assert(initial_profile >= 0 &&
+           initial_profile < (int)GX_VIDEO_SHADER_PROFILE_COUNT);
+
+    assert(gx_settings_menu_get_item(&menu, 2U, &quality));
     assert(quality.kind == GX_SETTINGS_ITEM_LABEL);
-    assert(strstr(quality.value_text, "Максимальная чёткость") != NULL);
+    assert(quality.value_text != NULL);
+    assert(strcmp(quality.value_text, shader.value_text) == 0);
 
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_CONFIRM) ==
            GX_SETTINGS_MENU_VALUE_CHANGED);
     assert(host.video_settings.smoothing_enabled);
     assert(gx_video_settings_get_sampler_filter(&host.video_settings) ==
            GX_VIDEO_SAMPLER_LINEAR);
-    assert(gx_settings_menu_get_item(&menu, 1U, &quality));
-    assert(strstr(quality.value_text, "Оригинальное сглаживание") != NULL);
-}
+    assert(gx_settings_menu_get_item(&menu, 0U, &smoothing));
+    assert(smoothing.value == 1);
+    assert(strstr(smoothing.value_text, "ВКЛ") != NULL);
+    assert(strstr(smoothing.value_text, "Linear") != NULL);
 
+    /* Changing the fallback sampler must not silently change the Xenos preset. */
+    assert(gx_settings_menu_get_item(&menu, 1U, &shader));
+    assert(shader.value == initial_profile);
+    assert(gx_settings_menu_get_item(&menu, 2U, &quality));
+    assert(strcmp(quality.value_text, shader.value_text) == 0);
+
+    assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_DOWN) ==
+           GX_SETTINGS_MENU_SELECTION_CHANGED);
+    assert(gx_settings_menu_selected_index(&menu) == 1U);
+    assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_RIGHT) ==
+           GX_SETTINGS_MENU_VALUE_CHANGED);
+    assert(host.video_settings.shader_profile != initial_profile);
+    assert(gx_settings_menu_get_item(&menu, 1U, &shader));
+    assert(shader.value == (int)host.video_settings.shader_profile);
+    assert(gx_settings_menu_get_item(&menu, 2U, &quality));
+    assert(strcmp(quality.value_text, shader.value_text) == 0);
+}
 static void test_core_options_are_inserted_into_matching_categories(void)
 {
     gx_libretro_host host;
@@ -461,7 +496,7 @@ int main(void)
     test_root_categories_match_full_settings_tree();
     test_menu_style_choices_update_live_frontend_preferences();
     test_display_choice_updates_live_video_settings();
-    test_graphics_toggle_changes_point_linear_and_quality_label();
+    test_graphics_menu_exposes_shader_profiles_and_fallback_filter();
     test_core_options_are_inserted_into_matching_categories();
     test_controls_deadzone_slider_updates_live_input();
     test_system_actions_restore_defaults();
