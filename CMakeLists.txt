@@ -99,6 +99,10 @@ if(GX_BUILD_HOST_TESTS)
         tests/shader_quality_policy_test.c)
     target_link_libraries(shader_quality_policy_test PRIVATE gx_shader_quality_policy)
 
+    add_executable(shader_preset_manager_test
+        tests/shader_preset_manager_test.c)
+    target_link_libraries(shader_preset_manager_test PRIVATE gx_shader_preset_manager)
+
     add_executable(video_settings_test tests/video_settings_test.c)
     target_link_libraries(video_settings_test PRIVATE gx_video_settings)
 
