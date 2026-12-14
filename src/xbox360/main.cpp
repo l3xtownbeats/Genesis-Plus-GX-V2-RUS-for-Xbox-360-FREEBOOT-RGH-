@@ -1915,10 +1915,17 @@ int main()
     scan_rom_library();
 
     while (!g_quit) {
-        (void)gx_libretro_host_poll_input(&g_host);
         if (gx_libretro_host_is_loaded(&g_host)) {
+            /*
+             * run_frame owns the one XInput sample for this emulation frame.
+             * Do not poll once here and again inside run_frame: ImGui and the
+             * quick menu consume the same cached sample later in this loop.
+             */
             gx_quick_menu_event ignored = GX_QUICK_MENU_EVENT_NONE;
             (void)gx_libretro_host_run_frame(&g_host, &ignored);
+        } else {
+            /* The launcher still needs one fresh sample while no ROM is loaded. */
+            (void)gx_libretro_host_poll_input(&g_host);
         }
 
         (void)g_video.upload_pending();
