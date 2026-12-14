@@ -322,7 +322,7 @@ static void test_core_options_are_inserted_into_matching_categories(void)
     assert(gx_settings_menu_selected_index(&menu) == 4U);
     assert(gx_settings_menu_get_item(&menu, 4U, &item));
     assert(item.from_core);
-    assert(strcmp(item.id, "fake_psg_channel_0_volume") == 0);
+    assert(strcmp(item.id, "genesis_plus_gx_psg_channel_0_volume") == 0);
     assert(strcmp(item.label, "PSG — тональный канал 1") == 0);
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_LEFT) ==
            GX_SETTINGS_MENU_VALUE_CHANGED);
