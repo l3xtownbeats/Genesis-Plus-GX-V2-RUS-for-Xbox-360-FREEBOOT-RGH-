@@ -406,6 +406,51 @@ static const char *gx_core_option_label_ru(const char *key,
     return fallback;
 }
 
+static const char *gx_core_option_help_ru(const char *key,
+                                         const char *fallback)
+{
+    if (key == NULL)
+        return fallback;
+
+    if (strcmp(key, "genesis_plus_gx_sound_output") == 0)
+        return "Выберите стереофонический или монофонический вывод звука.";
+    if (strcmp(key, "genesis_plus_gx_audio_filter") == 0)
+        return "Включает или отключает штатный фильтр аудиосигнала.";
+    if (strcmp(key, "genesis_plus_gx_lowpass_range") == 0)
+        return "Задаёт частоту среза низкочастотного аудиофильтра.";
+    if (strcmp(key, "genesis_plus_gx_psg_preamp") == 0)
+        return "Общий уровень PSG. Отдельные тональные и шумовой каналы регулируются ниже.";
+    if (strcmp(key, "genesis_plus_gx_fm_preamp") == 0)
+        return "Общий уровень FM-синтезатора. Индивидуальные FM-каналы регулируются ниже.";
+    if (strcmp(key, "genesis_plus_gx_cdda_volume") == 0)
+        return "Громкость аудиодорожек CD-DA в играх с поддержкой Mega-CD.";
+    if (strcmp(key, "genesis_plus_gx_pcm_volume") == 0)
+        return "Громкость PCM-сэмплов, воспроизводимых эмулируемой системой.";
+    if (strcmp(key, "genesis_plus_gx_audio_eq_low") == 0)
+        return "Уровень низких частот общего аудиовыхода.";
+    if (strcmp(key, "genesis_plus_gx_audio_eq_mid") == 0)
+        return "Уровень средних частот общего аудиовыхода.";
+    if (strcmp(key, "genesis_plus_gx_audio_eq_high") == 0)
+        return "Уровень высоких частот общего аудиовыхода.";
+    if (key != NULL &&
+        strncmp(key, "genesis_plus_gx_psg_channel_",
+                sizeof("genesis_plus_gx_psg_channel_") - 1U) == 0)
+        return "Индивидуальная громкость канала PSG. 100% — исходный уровень, 0% — без звука.";
+    if (key != NULL &&
+        strncmp(key, "genesis_plus_gx_md_channel_",
+                sizeof("genesis_plus_gx_md_channel_") - 1U) == 0)
+        return "Индивидуальная громкость FM-канала Mega Drive / Genesis.";
+    if (key != NULL &&
+        strncmp(key, "genesis_plus_gx_sms_fm_channel_",
+                sizeof("genesis_plus_gx_sms_fm_channel_") - 1U) == 0)
+        return "Индивидуальная громкость FM-канала Sega Master System.";
+    if (strcmp(key, "genesis_plus_gx_blargg_ntsc_filter") == 0)
+        return "ТВ-фильтр NTSC для имитации аналогового видеосигнала.";
+    if (strcmp(key, "genesis_plus_gx_lcd_filter") == 0)
+        return "Фильтр изображения для имитации пиксельной матрицы LCD.";
+    return fallback;
+}
+
 static const char *gx_core_option_value_ru(const char *key,
                                            const char *value,
                                            const char *fallback)
@@ -645,7 +690,8 @@ bool gx_settings_menu_get_item(const gx_settings_menu *menu,
             item->label = gx_core_option_label_ru(
                 core_source->key,
                 gx_libretro_core_options_get_label(adapter, option_index));
-            item->help = core_source->description;
+            item->help = gx_core_option_help_ru(
+                core_source->key, core_source->description);
             item->choice_values = core_source->values;
             item->choice_labels = core_source->value_labels;
             item->choice_count = core_source->value_count;
