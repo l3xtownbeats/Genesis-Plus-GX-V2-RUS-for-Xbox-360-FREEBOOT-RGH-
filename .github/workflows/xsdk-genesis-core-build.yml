@@ -149,7 +149,7 @@ jobs:
             -DXSDK_ROOT="$PWD/build/deps/xsdk" \
             -DGENESIS_SOURCE_DIR="$PWD/build/deps/genesis-plus-gx" \
             -DGENESIS_CORE_ARCHIVE="$PWD/${{ steps.core.outputs.archive }}" \
-            -DIMGUI_DIR="$PWD/build/deps/imgui-xenon" \\
+            -DIMGUI_DIR="$PWD/build/deps/imgui-xenon" \
             -DXSDK_GLSLANG="$(command -v glslangValidator)"
 
       - name: Build native XEX
