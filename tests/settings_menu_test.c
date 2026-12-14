@@ -255,9 +255,10 @@ static void test_core_options_are_inserted_into_matching_categories(void)
            GX_SETTINGS_MENU_VALUE_CHANGED);
     assert(host.options.states[0].selected_value == 0U);
 
-    /* Open Audio page: one static helper row plus the core's audio choices. */
+    /* Audio page exposes real master mute/volume plus core-provided options. */
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_BACK) ==
            GX_SETTINGS_MENU_PAGE_CHANGED);
+    host.audio_volume_percent = 100U;
     init_menu(&menu, &host);
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_DOWN) ==
            GX_SETTINGS_MENU_SELECTION_CHANGED);
@@ -268,13 +269,36 @@ static void test_core_options_are_inserted_into_matching_categories(void)
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_CONFIRM) ==
            GX_SETTINGS_MENU_PAGE_CHANGED);
     assert(gx_settings_menu_current_page(&menu) == GX_SETTINGS_PAGE_AUDIO);
-    assert(gx_settings_menu_item_count(&menu) == 2U);
+    assert(gx_settings_menu_item_count(&menu) == 4U);
+    assert(gx_settings_menu_selected_index(&menu) == 0U);
+
+    assert(gx_settings_menu_get_item(&menu, 0U, &item));
+    assert(strcmp(item.id, "audio.muted") == 0);
+    assert(item.value == 0);
+    assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_CONFIRM) ==
+           GX_SETTINGS_MENU_VALUE_CHANGED);
+    assert(host.audio_muted);
+    assert(gx_settings_menu_get_item(&menu, 0U, &item));
+    assert(item.value == 1);
+
+    assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_DOWN) ==
+           GX_SETTINGS_MENU_SELECTION_CHANGED);
+    assert(gx_settings_menu_selected_index(&menu) == 1U);
     assert(gx_settings_menu_get_item(&menu, 1U, &item));
+    assert(strcmp(item.id, "audio.volume") == 0);
+    assert(item.value == 100);
+    assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_LEFT) ==
+           GX_SETTINGS_MENU_VALUE_CHANGED);
+    assert(host.audio_volume_percent == 95U);
+
+    /* The static core-options label is skipped; D-pad reaches the real core item. */
+    assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_DOWN) ==
+           GX_SETTINGS_MENU_SELECTION_CHANGED);
+    assert(gx_settings_menu_selected_index(&menu) == 3U);
+    assert(gx_settings_menu_get_item(&menu, 3U, &item));
     assert(item.from_core);
     assert(strcmp(item.id, "fake_audio_output") == 0);
     assert(item.choice_count == 2U);
-    /* The only selectable row is auto-selected after entering the page. */
-    assert(gx_settings_menu_selected_index(&menu) == 1U);
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_RIGHT) ==
            GX_SETTINGS_MENU_VALUE_CHANGED);
     assert(host.options.states[1].selected_value == 1U);
