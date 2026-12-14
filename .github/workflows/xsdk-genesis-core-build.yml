@@ -1,5 +1,9 @@
 name: Experimental Genesis Plus GX core build with xSDK
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     paths:
