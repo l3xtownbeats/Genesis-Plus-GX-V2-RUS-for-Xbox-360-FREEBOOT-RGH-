@@ -84,8 +84,11 @@ jobs:
       - name: Checkout frontend repository
         uses: actions/checkout@v4
 
-      - name: Install CMake and Ninja
+      - name: Install CMake, Ninja and GLSL shader compiler
         run: |
+          sudo apt-get update
+          sudo apt-get install -y glslang-tools
+          glslangValidator --version
           python3 -m pip install --user cmake ninja
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
@@ -146,7 +149,8 @@ jobs:
             -DXSDK_ROOT="$PWD/build/deps/xsdk" \
             -DGENESIS_SOURCE_DIR="$PWD/build/deps/genesis-plus-gx" \
             -DGENESIS_CORE_ARCHIVE="$PWD/${{ steps.core.outputs.archive }}" \
-            -DIMGUI_DIR="$PWD/build/deps/imgui-xenon"
+            -DIMGUI_DIR="$PWD/build/deps/imgui-xenon" \\
+            -DXSDK_GLSLANG="$(command -v glslangValidator)"
 
       - name: Build native XEX
         run: cmake --build build/xbox360 --parallel 2
