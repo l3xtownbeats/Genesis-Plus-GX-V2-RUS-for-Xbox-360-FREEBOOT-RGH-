@@ -466,6 +466,12 @@ static const char *gx_core_option_value_ru(const char *key,
         return "Вкл.";
 
     if (key != NULL &&
+        strcmp(key, "genesis_plus_gx_sound_output") == 0) {
+        if (strcmp(value, "stereo") == 0) return "Стерео";
+        if (strcmp(value, "mono") == 0) return "Моно";
+    }
+
+    if (key != NULL &&
         strcmp(key, "genesis_plus_gx_region_detect") == 0) {
         if (strcmp(value, "ntsc-u") == 0) return "NTSC-U";
         if (strcmp(value, "ntsc-j") == 0) return "NTSC-J";
