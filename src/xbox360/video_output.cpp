@@ -381,7 +381,11 @@ bool GxVideoOutput::render_shader_pass(float framebuffer_width,
         &smas_bilinear_xenos_frag,
         &smas_crt_xenos_frag,
         &smas_crt_aperture_xenos_frag,
-        &smas_lcd_grid_xenos_frag
+        &smas_lcd_grid_xenos_frag,
+        &crt_lottes_xenos_frag,
+        &crt_aperture_xenos_frag,
+        &lcd_handheld_xenos_frag,
+        &sharp_bilinear_xenos_frag
     };
     static const uint32_t sampler_slots[] = {
         SMAS_SHARP_BILINEAR_XENOS_FRAG_SAMPLER_0_0,
