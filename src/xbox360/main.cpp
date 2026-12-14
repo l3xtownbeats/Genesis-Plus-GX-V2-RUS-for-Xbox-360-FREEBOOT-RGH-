@@ -442,6 +442,13 @@ static bool start_selected_rom()
     if (gx_libretro_host_load_game(&g_host, entry->path) != GX_LIBRETRO_HOST_OK)
         return false;
 
+    /* Do not replay the launch button/chord as a fresh launcher action on return. */
+    g_previous_buttons = g_host.input.physical[0].gamepad.buttons;
+    g_settings_chord_latched =
+        (g_previous_buttons & (INPUT_GAMEPAD_LEFT_THUMB |
+                               INPUT_GAMEPAD_RIGHT_THUMB)) ==
+        (INPUT_GAMEPAD_LEFT_THUMB | INPUT_GAMEPAD_RIGHT_THUMB);
+
     (void)gx_launcher_model_mark_played(&g_library);
     (void)save_launcher_state();
     return true;
@@ -1447,8 +1454,11 @@ static void draw_game()
                            "ИГРА ПРИОСТАНОВЛЕНА");
         ImGui::TextDisabled("L3 + R3  /  БЫСТРЫЙ ДОСТУП");
         ImGui::Separator();
-        if (ImGui::Button("ПРОДОЛЖИТЬ ИГРУ", ImVec2(-1.0f, 52.0f)))
+        if (ImGui::Button("ПРОДОЛЖИТЬ ИГРУ", ImVec2(-1.0f, 52.0f))) {
+            g_reset_confirmation = false;
+            g_unload_game_confirmation = false;
             (void)gx_libretro_host_resume_game(&g_host);
+        }
         if (ImGui::Button("ПЕРЕЗАПУСТИТЬ ИГРУ", ImVec2(-1.0f, 48.0f)))
             g_reset_confirmation = true;
         if (g_reset_confirmation) {
@@ -1475,6 +1485,12 @@ static void draw_game()
             if (ImGui::Button("ВЫЙТИ", ImVec2(confirm_width, 44.0f))) {
                 (void)save_settings(false);
                 (void)save_launcher_state();
+                /* Avoid turning a held Quick Menu chord/button into a new launcher action. */
+                g_previous_buttons = g_host.input.physical[0].gamepad.buttons;
+                g_settings_chord_latched =
+                    (g_previous_buttons & (INPUT_GAMEPAD_LEFT_THUMB |
+                                           INPUT_GAMEPAD_RIGHT_THUMB)) ==
+                    (INPUT_GAMEPAD_LEFT_THUMB | INPUT_GAMEPAD_RIGHT_THUMB);
                 gx_libretro_host_unload_game(&g_host);
                 g_settings_page = false;
                 g_reset_confirmation = false;
