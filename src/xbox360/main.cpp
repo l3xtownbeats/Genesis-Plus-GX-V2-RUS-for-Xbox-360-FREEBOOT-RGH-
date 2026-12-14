@@ -812,8 +812,11 @@ static void draw_achievements()
          g_scan_result.count, 50U}
     };
 
-    ImGui::SetCursorPos(ImVec2(32.0f, 88.0f));
-    ImGui::BeginChild("##achievements-panel", ImVec2(1216.0f, 560.0f), true);
+    ImGui::SetCursorPos(ImVec2(24.0f, 82.0f));
+    ImGui::BeginChild(
+        "##achievements-panel",
+        ImVec2(static_cast<float>(g_width) - 48.0f,
+               static_cast<float>(g_height) - 116.0f), true);
     ImGui::TextColored(ImVec4(0.88f, 0.73f, 0.46f, 1.0f),
                        "ДОСТИЖЕНИЯ");
     ImGui::SameLine();
@@ -1161,8 +1164,11 @@ static const char *settings_value_text(
 static void draw_authors()
 {
     draw_header();
-    ImGui::SetCursorPos(ImVec2(48.0f, 104.0f));
-    ImGui::BeginChild("##authors-panel", ImVec2(1184.0f, 530.0f), true);
+    ImGui::SetCursorPos(ImVec2(24.0f, 82.0f));
+    ImGui::BeginChild(
+        "##authors-panel",
+        ImVec2(static_cast<float>(g_width) - 48.0f,
+               static_cast<float>(g_height) - 116.0f), true);
     ImGui::TextColored(ImVec4(0.88f, 0.73f, 0.46f, 1.0f),
                        "АВТОРЫ И БЛАГОДАРНОСТИ");
     ImGui::Separator();
@@ -1427,33 +1433,40 @@ static void draw_game()
     }
 
     if (gx_libretro_host_quick_menu_open(&g_host)) {
+        const float quick_width = 520.0f;
+        const float quick_height = 420.0f;
         ImGui::SetNextWindowPos(ImVec2(
-            static_cast<float>(g_width) * 0.5f - 230.0f,
-            static_cast<float>(g_height) * 0.5f - 175.0f));
-        ImGui::SetNextWindowSize(ImVec2(460.0f, 350.0f));
+            (static_cast<float>(g_width) - quick_width) * 0.5f,
+            (static_cast<float>(g_height) - quick_height) * 0.5f));
+        ImGui::SetNextWindowSize(ImVec2(quick_width, quick_height));
         ImGui::Begin("БЫСТРОЕ МЕНЮ", nullptr,
-            ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
-            ImGuiWindowFlags_NoSavedSettings);
-        ImGui::TextDisabled("ИГРА ПРИОСТАНОВЛЕНА");
+            ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
+            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
+        ImGui::TextColored(ImVec4(0.88f, 0.73f, 0.46f, 1.0f),
+                           "ИГРА ПРИОСТАНОВЛЕНА");
+        ImGui::TextDisabled("L3 + R3  /  БЫСТРЫЙ ДОСТУП");
         ImGui::Separator();
-        if (ImGui::Button("ПРОДОЛЖИТЬ", ImVec2(-1.0f, 58.0f)))
+        if (ImGui::Button("ПРОДОЛЖИТЬ ИГРУ", ImVec2(-1.0f, 52.0f)))
             (void)gx_libretro_host_resume_game(&g_host);
-        if (ImGui::Button("ПЕРЕЗАПУСТИТЬ", ImVec2(-1.0f, 48.0f)))
+        if (ImGui::Button("ПЕРЕЗАПУСТИТЬ ИГРУ", ImVec2(-1.0f, 48.0f)))
             g_reset_confirmation = true;
         if (g_reset_confirmation) {
-            ImGui::TextWrapped("Перезапустить текущую игру?");
-            if (ImGui::Button("ПОДТВЕРДИТЬ", ImVec2(180.0f, 40.0f))) {
+            ImGui::TextWrapped("Перезапустить текущую игру? Текущий игровой прогресс может быть потерян.");
+            const float confirm_width =
+                (ImGui::GetContentRegionAvail().x - 10.0f) * 0.5f;
+            if (ImGui::Button("ПОДТВЕРДИТЬ", ImVec2(confirm_width, 44.0f))) {
                 (void)gx_libretro_host_reset(&g_host);
                 g_reset_confirmation = false;
             }
-            ImGui::SameLine();
-            if (ImGui::Button("ОТМЕНА", ImVec2(120.0f, 40.0f)))
+            ImGui::SameLine(0.0f, 10.0f);
+            if (ImGui::Button("ОТМЕНА", ImVec2(confirm_width, 44.0f)))
                 g_reset_confirmation = false;
         }
-        if (ImGui::Button("В БИБЛИОТЕКУ", ImVec2(-1.0f, 42.0f))) {
+        if (ImGui::Button("В БИБЛИОТЕКУ", ImVec2(-1.0f, 48.0f))) {
             gx_libretro_host_unload_game(&g_host);
             g_settings_page = false;
         }
+        ImGui::TextDisabled("D-PAD / СТИКИ — ВЫБОР     A — ПОДТВЕРДИТЬ");
         ImGui::End();
     }
     ImGui::End();
