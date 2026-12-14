@@ -405,10 +405,17 @@ static void apply_video_shader_profile()
     }
 }
 
+static void apply_audio_settings()
+{
+    (void)g_audio.set_volume_percent(g_host.audio_volume_percent);
+    g_audio.set_muted(g_host.audio_muted);
+}
+
 static void settings_changed(void *)
 {
     mark_settings_dirty();
     apply_video_shader_profile();
+    apply_audio_settings();
 }
 
 static void load_settings()
@@ -1158,6 +1165,8 @@ static void draw_game_library()
 static const char *settings_value_text(
     const gx_settings_menu_item_view &item)
 {
+    static char numeric_value[32];
+
     if (item.value_text != nullptr && item.value_text[0] != '\0')
         return item.value_text;
     if (item.kind == GX_SETTINGS_ITEM_SUBMENU)
@@ -1166,6 +1175,11 @@ static const char *settings_value_text(
         return "ВЫПОЛНИТЬ  ›";
     if (!item.enabled)
         return "НЕДОСТУПНО";
+    if (item.kind == GX_SETTINGS_ITEM_SLIDER) {
+        std::snprintf(numeric_value, sizeof(numeric_value), "%d%s",
+            item.value, item.suffix != nullptr ? item.suffix : "");
+        return numeric_value;
+    }
     return "";
 }
 
@@ -1366,10 +1380,10 @@ static void draw_settings()
         ImGui::TextWrapped("%s",
             selected_item.label != nullptr ? selected_item.label : "");
         ImGui::Spacing();
-        if (selected_item.value_text != nullptr &&
-            selected_item.value_text[0] != '\0') {
+        const char *selected_value = settings_value_text(selected_item);
+        if (selected_value[0] != '\0') {
             ImGui::TextColored(ImVec4(0.91f, 0.78f, 0.54f, 1.0f),
-                               "%s", selected_item.value_text);
+                               "%s", selected_value);
             ImGui::Spacing();
         }
         if (selected_item.help != nullptr)
@@ -1590,6 +1604,7 @@ int main()
     g_core_ready = true;
 
     load_settings();
+    apply_audio_settings();
     gx_settings_menu_init(&g_settings_menu, &g_host,
                           settings_changed, nullptr);
     apply_video_shader_profile();
