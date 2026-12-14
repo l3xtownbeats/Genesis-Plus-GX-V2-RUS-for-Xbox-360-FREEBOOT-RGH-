@@ -28,6 +28,7 @@ static void bind_fake_core_options(gx_libretro_host *host)
     static const char *const video_values[] = { "auto", "4:3", "16:9" };
     static const char *const audio_values[] = { "stereo", "mono" };
     static const char *const system_values[] = { "auto", "pal", "ntsc-u" };
+    static const char *const channel_values[] = { "0", "50", "100" };
 
     gx_libretro_core_options_adapter *adapter = &host->options;
 
@@ -57,14 +58,23 @@ static void bind_fake_core_options(gx_libretro_host *host)
     adapter->sources[2].value_count = 3U;
     adapter->sources[2].default_value = "auto";
 
+    adapter->sources[3].key = "fake_psg_channel_0_volume";
+    adapter->sources[3].label = "PSG Tone Channel 0 Volume %";
+    adapter->sources[3].description = "Fake per-channel audio level.";
+    adapter->sources[3].category = "channel_volume";
+    adapter->sources[3].values = channel_values;
+    adapter->sources[3].value_count = 3U;
+    adapter->sources[3].default_value = "100";
+
     adapter->states[0].selected_value = 0U;
     adapter->states[1].selected_value = 0U;
     adapter->states[2].selected_value = 0U;
+    adapter->states[3].selected_value = 2U;
 
-    adapter->option_count = 3U;
+    adapter->option_count = 4U;
     adapter->model.sources = adapter->sources;
     adapter->model.states = adapter->states;
-    adapter->model.setting_count = 3U;
+    adapter->model.setting_count = 4U;
     adapter->ready = true;
 }
 
@@ -269,7 +279,7 @@ static void test_core_options_are_inserted_into_matching_categories(void)
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_CONFIRM) ==
            GX_SETTINGS_MENU_PAGE_CHANGED);
     assert(gx_settings_menu_current_page(&menu) == GX_SETTINGS_PAGE_AUDIO);
-    assert(gx_settings_menu_item_count(&menu) == 4U);
+    assert(gx_settings_menu_item_count(&menu) == 5U);
     assert(gx_settings_menu_selected_index(&menu) == 0U);
 
     assert(gx_settings_menu_get_item(&menu, 0U, &item));
@@ -305,6 +315,19 @@ static void test_core_options_are_inserted_into_matching_categories(void)
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_LEFT) ==
            GX_SETTINGS_MENU_VALUE_CHANGED);
     assert(host.options.states[1].selected_value == 0U);
+
+    /* The individually controlled PSG channel belongs to Audio as well. */
+    assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_DOWN) ==
+           GX_SETTINGS_MENU_SELECTION_CHANGED);
+    assert(gx_settings_menu_selected_index(&menu) == 4U);
+    assert(gx_settings_menu_get_item(&menu, 4U, &item));
+    assert(item.from_core);
+    assert(strcmp(item.id, "fake_psg_channel_0_volume") == 0);
+    assert(strcmp(item.label, "PSG Tone Channel 0 Volume %") != 0);
+    assert(strcmp(item.label, "PSG — тональный канал 1") == 0);
+    assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_LEFT) ==
+           GX_SETTINGS_MENU_VALUE_CHANGED);
+    assert(host.options.states[3].selected_value == 1U);
 
     /* Game & Saves page contains core system options. */
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_BACK) ==
