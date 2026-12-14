@@ -74,6 +74,8 @@ typedef struct gx_libretro_host {
     gx_video_settings video_settings;
     unsigned ui_theme;
     unsigned ui_scale;
+    unsigned audio_volume_percent;
+    bool audio_muted;
 
     struct retro_system_info system_info;
     struct retro_system_av_info av_info;
@@ -161,6 +163,11 @@ bool gx_libretro_host_set_video_shader_profile(
 unsigned gx_libretro_host_get_stick_deadzone(const gx_libretro_host *host);
 bool gx_libretro_host_set_stick_deadzone(gx_libretro_host *host,
                                          unsigned percent);
+unsigned gx_libretro_host_get_audio_volume(const gx_libretro_host *host);
+bool gx_libretro_host_set_audio_volume(gx_libretro_host *host,
+                                       unsigned percent);
+bool gx_libretro_host_get_audio_muted(const gx_libretro_host *host);
+void gx_libretro_host_set_audio_muted(gx_libretro_host *host, bool muted);
 
 #ifdef __cplusplus
 }
