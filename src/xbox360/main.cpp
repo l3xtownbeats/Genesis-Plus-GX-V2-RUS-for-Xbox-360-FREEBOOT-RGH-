@@ -492,6 +492,39 @@ static bool build_save_state_paths(char *state_path,
            static_cast<std::size_t>(temporary_length) < temporary_capacity;
 }
 
+static void save_state_write_u32_le(unsigned char *destination,
+                                      uint32_t value)
+{
+    destination[0] = static_cast<unsigned char>(value & 0xFFU);
+    destination[1] = static_cast<unsigned char>((value >> 8U) & 0xFFU);
+    destination[2] = static_cast<unsigned char>((value >> 16U) & 0xFFU);
+    destination[3] = static_cast<unsigned char>((value >> 24U) & 0xFFU);
+}
+
+static uint32_t save_state_read_u32_le(const unsigned char *source)
+{
+    return static_cast<uint32_t>(source[0]) |
+           (static_cast<uint32_t>(source[1]) << 8U) |
+           (static_cast<uint32_t>(source[2]) << 16U) |
+           (static_cast<uint32_t>(source[3]) << 24U);
+}
+
+static void save_state_write_u64_le(unsigned char *destination,
+                                      uint64_t value)
+{
+    for (unsigned i = 0U; i < 8U; ++i)
+        destination[i] = static_cast<unsigned char>(
+            (value >> (i * 8U)) & UINT64_C(0xFF));
+}
+
+static uint64_t save_state_read_u64_le(const unsigned char *source)
+{
+    uint64_t value = 0U;
+    for (unsigned i = 0U; i < 8U; ++i)
+        value |= static_cast<uint64_t>(source[i]) << (i * 8U);
+    return value;
+}
+
 static uint64_t save_state_checksum(const unsigned char *data,
                                     std::size_t bytes)
 {
@@ -514,43 +547,58 @@ static void set_quick_menu_status(const char *message)
 static bool save_current_state()
 {
     constexpr std::size_t kMaxSaveStateBytes = 16U * 1024U * 1024U;
+    constexpr std::size_t kHeaderBytes = 20U;
+    static const unsigned char kMagic[4] = { 'G', 'X', 'S', 'T' };
     char state_path[GX_ROM_PATH_MAX + 48U] = {};
     char temporary_path[GX_ROM_PATH_MAX + 56U] = {};
     gx_config_file_ops *ops = &g_persistence.file_ops;
     const std::size_t state_bytes = gx_libretro_host_serialize_size(&g_host);
+    const std::size_t file_bytes = state_bytes + kHeaderBytes;
     std::size_t verified_bytes = 0U;
     unsigned char *buffer;
     uint64_t checksum;
 
     if (!g_persistence_ready || !gx_libretro_host_is_loaded(&g_host) ||
         state_bytes == 0U || state_bytes > kMaxSaveStateBytes ||
+        file_bytes < state_bytes ||
         !build_save_state_paths(state_path, sizeof(state_path),
                                 temporary_path, sizeof(temporary_path))) {
         set_quick_menu_status("Сохранение состояния недоступно.");
         return false;
     }
 
-    buffer = static_cast<unsigned char *>(std::malloc(state_bytes));
+    buffer = static_cast<unsigned char *>(std::malloc(file_bytes));
     if (buffer == nullptr) {
         set_quick_menu_status("Недостаточно памяти для сохранения.");
         return false;
     }
 
-    if (!gx_libretro_host_serialize(&g_host, buffer, state_bytes)) {
+    if (!gx_libretro_host_serialize(&g_host, buffer + kHeaderBytes,
+                                    state_bytes)) {
         std::free(buffer);
         set_quick_menu_status("Ядро не смогло сериализовать состояние.");
         return false;
     }
 
-    checksum = save_state_checksum(buffer, state_bytes);
+    checksum = save_state_checksum(buffer + kHeaderBytes, state_bytes);
+    std::memcpy(buffer, kMagic, sizeof(kMagic));
+    save_state_write_u32_le(buffer + 4U, 1U);
+    save_state_write_u32_le(
+        buffer + 8U, static_cast<uint32_t>(state_bytes));
+    save_state_write_u64_le(buffer + 12U, checksum);
+
     if (ops->write_all(ops->context, temporary_path,
                        reinterpret_cast<const char *>(buffer),
-                       state_bytes) != 0 ||
+                       file_bytes) != 0 ||
         ops->read_all(ops->context, temporary_path,
-                      reinterpret_cast<char *>(buffer), state_bytes,
+                      reinterpret_cast<char *>(buffer), file_bytes,
                       &verified_bytes) != 0 ||
-        verified_bytes != state_bytes ||
-        save_state_checksum(buffer, verified_bytes) != checksum) {
+        verified_bytes != file_bytes ||
+        std::memcmp(buffer, kMagic, sizeof(kMagic)) != 0 ||
+        save_state_read_u32_le(buffer + 4U) != 1U ||
+        save_state_read_u32_le(buffer + 8U) != state_bytes ||
+        save_state_read_u64_le(buffer + 12U) != checksum ||
+        save_state_checksum(buffer + kHeaderBytes, state_bytes) != checksum) {
         (void)ops->remove_file(ops->context, temporary_path);
         std::free(buffer);
         set_quick_menu_status("Ошибка записи или проверки файла состояния.");
@@ -565,22 +613,26 @@ static bool save_current_state()
     }
 
     std::free(buffer);
-    set_quick_menu_status("Состояние игры сохранено.");
+    set_quick_menu_status("Состояние игры сохранено и проверено.");
     return true;
 }
 
 static bool load_current_state()
 {
     constexpr std::size_t kMaxSaveStateBytes = 16U * 1024U * 1024U;
+    constexpr std::size_t kHeaderBytes = 20U;
+    static const unsigned char kMagic[4] = { 'G', 'X', 'S', 'T' };
     char state_path[GX_ROM_PATH_MAX + 48U] = {};
     char unused_temporary_path[GX_ROM_PATH_MAX + 56U] = {};
     gx_config_file_ops *ops = &g_persistence.file_ops;
     const std::size_t expected_bytes = gx_libretro_host_serialize_size(&g_host);
-    std::size_t state_bytes = 0U;
+    const std::size_t expected_file_bytes = expected_bytes + kHeaderBytes;
+    std::size_t state_file_bytes = 0U;
     unsigned char *buffer;
 
     if (!g_persistence_ready || !gx_libretro_host_is_loaded(&g_host) ||
         expected_bytes == 0U || expected_bytes > kMaxSaveStateBytes ||
+        expected_file_bytes < expected_bytes ||
         !build_save_state_paths(state_path, sizeof(state_path),
                                 unused_temporary_path,
                                 sizeof(unused_temporary_path))) {
@@ -593,29 +645,36 @@ static bool load_current_state()
         return false;
     }
 
-    buffer = static_cast<unsigned char *>(std::malloc(expected_bytes));
+    buffer = static_cast<unsigned char *>(std::malloc(expected_file_bytes));
     if (buffer == nullptr) {
         set_quick_menu_status("Недостаточно памяти для загрузки.");
         return false;
     }
 
     if (ops->read_all(ops->context, state_path,
-                      reinterpret_cast<char *>(buffer), expected_bytes,
-                      &state_bytes) != 0 ||
-        state_bytes != expected_bytes) {
+                      reinterpret_cast<char *>(buffer), expected_file_bytes,
+                      &state_file_bytes) != 0 ||
+        state_file_bytes != expected_file_bytes ||
+        std::memcmp(buffer, kMagic, sizeof(kMagic)) != 0 ||
+        save_state_read_u32_le(buffer + 4U) != 1U ||
+        save_state_read_u32_le(buffer + 8U) != expected_bytes ||
+        save_state_checksum(buffer + kHeaderBytes, expected_bytes) !=
+            save_state_read_u64_le(buffer + 12U)) {
         std::free(buffer);
-        set_quick_menu_status("Файл состояния повреждён или несовместим.");
+        set_quick_menu_status(
+            "Сохранение повреждено, имеет неверную версию или несовместимо.");
         return false;
     }
 
-    if (!gx_libretro_host_unserialize(&g_host, buffer, state_bytes)) {
+    if (!gx_libretro_host_unserialize(
+            &g_host, buffer + kHeaderBytes, expected_bytes)) {
         std::free(buffer);
         set_quick_menu_status("Ядро отклонило файл состояния.");
         return false;
     }
 
     std::free(buffer);
-    set_quick_menu_status("Состояние игры загружено.");
+    set_quick_menu_status("Состояние игры загружено и проверено.");
     return true;
 }
 
