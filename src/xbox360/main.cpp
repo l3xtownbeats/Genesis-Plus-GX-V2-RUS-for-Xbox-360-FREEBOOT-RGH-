@@ -1,6 +1,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdint>
+#include <cstdlib>
 
 #ifndef GX_UI_FONT_PATH
 #error "GX_UI_FONT_PATH must point to the embedded DejaVu Sans font"
@@ -99,6 +100,8 @@ static char g_cover_cached_rom[GX_ROM_PATH_MAX] = {};
 static bool g_exit_confirmation = false;
 static bool g_reset_confirmation = false;
 static bool g_unload_game_confirmation = false;
+static bool g_load_state_confirmation = false;
+static char g_quick_menu_status[112] = {};
 static unsigned g_width = kDisplayWidth;
 static unsigned g_height = kDisplayHeight;
 static uint16_t g_previous_buttons = 0U;
@@ -437,6 +440,168 @@ static void load_settings()
         std::printf("[Genesis] Settings load failed (%d); defaults retained\n",
                     static_cast<int>(status));
     }
+}
+
+static uint64_t save_state_path_hash(const char *path)
+{
+    uint64_t hash = UINT64_C(14695981039346656037);
+    const unsigned char *cursor =
+        reinterpret_cast<const unsigned char *>(path);
+
+    while (cursor != nullptr && *cursor != 0U) {
+        hash ^= static_cast<uint64_t>(*cursor++);
+        hash *= UINT64_C(1099511628211);
+    }
+    return hash;
+}
+
+static bool build_save_state_paths(char *state_path,
+                                   std::size_t state_capacity,
+                                   char *temporary_path,
+                                   std::size_t temporary_capacity)
+{
+    const gx_rom_entry *entry = gx_launcher_model_current(&g_library);
+    if (entry == nullptr || state_path == nullptr || temporary_path == nullptr)
+        return false;
+
+    const unsigned long long id =
+        static_cast<unsigned long long>(save_state_path_hash(entry->path));
+    const int state_length = std::snprintf(
+        state_path, state_capacity, "%s/gx_%016llX.state", kSaveRoot, id);
+    const int temporary_length = std::snprintf(
+        temporary_path, temporary_capacity, "%s/gx_%016llX.state.tmp",
+        kSaveRoot, id);
+    return state_length > 0 &&
+           static_cast<std::size_t>(state_length) < state_capacity &&
+           temporary_length > 0 &&
+           static_cast<std::size_t>(temporary_length) < temporary_capacity;
+}
+
+static uint64_t save_state_checksum(const unsigned char *data,
+                                    std::size_t bytes)
+{
+    uint64_t hash = UINT64_C(14695981039346656037);
+    if (data == nullptr)
+        return 0U;
+    for (std::size_t i = 0U; i < bytes; ++i) {
+        hash ^= static_cast<uint64_t>(data[i]);
+        hash *= UINT64_C(1099511628211);
+    }
+    return hash;
+}
+
+static void set_quick_menu_status(const char *message)
+{
+    (void)std::snprintf(g_quick_menu_status, sizeof(g_quick_menu_status),
+                        "%s", message != nullptr ? message : "");
+}
+
+static bool save_current_state()
+{
+    constexpr std::size_t kMaxSaveStateBytes = 16U * 1024U * 1024U;
+    char state_path[GX_ROM_PATH_MAX + 48U] = {};
+    char temporary_path[GX_ROM_PATH_MAX + 56U] = {};
+    gx_config_file_ops *ops = &g_persistence.file_ops;
+    const std::size_t state_bytes = gx_libretro_host_serialize_size(&g_host);
+    std::size_t verified_bytes = 0U;
+    unsigned char *buffer;
+    uint64_t checksum;
+
+    if (!g_persistence_ready || !gx_libretro_host_is_loaded(&g_host) ||
+        state_bytes == 0U || state_bytes > kMaxSaveStateBytes ||
+        !build_save_state_paths(state_path, sizeof(state_path),
+                                temporary_path, sizeof(temporary_path))) {
+        set_quick_menu_status("Сохранение состояния недоступно.");
+        return false;
+    }
+
+    buffer = static_cast<unsigned char *>(std::malloc(state_bytes));
+    if (buffer == nullptr) {
+        set_quick_menu_status("Недостаточно памяти для сохранения.");
+        return false;
+    }
+
+    if (!gx_libretro_host_serialize(&g_host, buffer, state_bytes)) {
+        std::free(buffer);
+        set_quick_menu_status("Ядро не смогло сериализовать состояние.");
+        return false;
+    }
+
+    checksum = save_state_checksum(buffer, state_bytes);
+    if (ops->write_all(ops->context, temporary_path,
+                       reinterpret_cast<const char *>(buffer),
+                       state_bytes) != 0 ||
+        ops->read_all(ops->context, temporary_path,
+                      reinterpret_cast<char *>(buffer), state_bytes,
+                      &verified_bytes) != 0 ||
+        verified_bytes != state_bytes ||
+        save_state_checksum(buffer, verified_bytes) != checksum) {
+        (void)ops->remove_file(ops->context, temporary_path);
+        std::free(buffer);
+        set_quick_menu_status("Ошибка записи или проверки файла состояния.");
+        return false;
+    }
+
+    if (ops->rename_file(ops->context, temporary_path, state_path) != 0) {
+        (void)ops->remove_file(ops->context, temporary_path);
+        std::free(buffer);
+        set_quick_menu_status("Не удалось заменить файл состояния.");
+        return false;
+    }
+
+    std::free(buffer);
+    set_quick_menu_status("Состояние игры сохранено.");
+    return true;
+}
+
+static bool load_current_state()
+{
+    constexpr std::size_t kMaxSaveStateBytes = 16U * 1024U * 1024U;
+    char state_path[GX_ROM_PATH_MAX + 48U] = {};
+    char unused_temporary_path[GX_ROM_PATH_MAX + 56U] = {};
+    gx_config_file_ops *ops = &g_persistence.file_ops;
+    const std::size_t expected_bytes = gx_libretro_host_serialize_size(&g_host);
+    std::size_t state_bytes = 0U;
+    unsigned char *buffer;
+
+    if (!g_persistence_ready || !gx_libretro_host_is_loaded(&g_host) ||
+        expected_bytes == 0U || expected_bytes > kMaxSaveStateBytes ||
+        !build_save_state_paths(state_path, sizeof(state_path),
+                                unused_temporary_path,
+                                sizeof(unused_temporary_path))) {
+        set_quick_menu_status("Загрузка состояния недоступна.");
+        return false;
+    }
+
+    if (ops->exists(ops->context, state_path) != 1) {
+        set_quick_menu_status("Слот сохранения для этой игры не найден.");
+        return false;
+    }
+
+    buffer = static_cast<unsigned char *>(std::malloc(expected_bytes));
+    if (buffer == nullptr) {
+        set_quick_menu_status("Недостаточно памяти для загрузки.");
+        return false;
+    }
+
+    if (ops->read_all(ops->context, state_path,
+                      reinterpret_cast<char *>(buffer), expected_bytes,
+                      &state_bytes) != 0 ||
+        state_bytes != expected_bytes) {
+        std::free(buffer);
+        set_quick_menu_status("Файл состояния повреждён или несовместим.");
+        return false;
+    }
+
+    if (!gx_libretro_host_unserialize(&g_host, buffer, state_bytes)) {
+        std::free(buffer);
+        set_quick_menu_status("Ядро отклонило файл состояния.");
+        return false;
+    }
+
+    std::free(buffer);
+    set_quick_menu_status("Состояние игры загружено.");
+    return true;
 }
 
 static bool start_selected_rom()
