@@ -13,8 +13,8 @@ extern "C" {
 #endif
 
 enum {
-    /* Pinned Genesis Plus GX has 60 definitions and at most 41 values. */
-    GX_LIBRETRO_MAX_SETTINGS = 64,
+    /* The xSDK build enables 19 additional PSG/FM channel controls. */
+    GX_LIBRETRO_MAX_SETTINGS = 96,
     GX_LIBRETRO_MAX_CATEGORIES = 32,
     GX_LIBRETRO_MAX_OPTION_VALUES = 48
 };
