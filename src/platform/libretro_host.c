@@ -78,6 +78,8 @@ gx_libretro_host_status gx_libretro_host_init(
     gx_video_settings_init(&host->video_settings);
     host->ui_theme = 0U; /* NOIR / CHAMPAGNE */
     host->ui_scale = 0U; /* Standard */
+    host->audio_volume_percent = 100U;
+    host->audio_muted = false;
     gx_active_host = host;
 
     host->core.set_environment(gx_libretro_host_environment);
@@ -376,6 +378,32 @@ bool gx_libretro_host_set_stick_deadzone(gx_libretro_host *host,
         return false;
 
     return gx_xsdk_input_set_deadzone(&host->input, percent);
+}
+
+unsigned gx_libretro_host_get_audio_volume(const gx_libretro_host *host)
+{
+    return host != NULL && host->initialized
+        ? host->audio_volume_percent : 100U;
+}
+
+bool gx_libretro_host_set_audio_volume(gx_libretro_host *host,
+                                       unsigned percent)
+{
+    if (host == NULL || !host->initialized || percent > 100U)
+        return false;
+    host->audio_volume_percent = percent;
+    return true;
+}
+
+bool gx_libretro_host_get_audio_muted(const gx_libretro_host *host)
+{
+    return host != NULL && host->initialized && host->audio_muted;
+}
+
+void gx_libretro_host_set_audio_muted(gx_libretro_host *host, bool muted)
+{
+    if (host != NULL && host->initialized)
+        host->audio_muted = muted;
 }
 
 static bool gx_libretro_host_environment(unsigned command, void *data)
