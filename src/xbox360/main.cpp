@@ -1456,7 +1456,7 @@ static void draw_game()
 
     if (gx_libretro_host_quick_menu_open(&g_host)) {
         const float quick_width = 520.0f;
-        const float quick_height = 420.0f;
+        const float quick_height = 476.0f;
         ImGui::SetNextWindowPos(ImVec2(
             (static_cast<float>(g_width) - quick_width) * 0.5f,
             (static_cast<float>(g_height) - quick_height) * 0.5f));
@@ -1468,13 +1468,32 @@ static void draw_game()
                            "ИГРА ПРИОСТАНОВЛЕНА");
         ImGui::TextDisabled("L3 + R3  /  БЫСТРЫЙ ДОСТУП");
         ImGui::Separator();
-        if (ImGui::Button("ПРОДОЛЖИТЬ ИГРУ", ImVec2(-1.0f, 52.0f))) {
+        if (ImGui::Button("ПРОДОЛЖИТЬ ИГРУ", ImVec2(-1.0f, 48.0f))) {
             g_reset_confirmation = false;
             g_unload_game_confirmation = false;
+            (void)save_settings(false);
             (void)gx_libretro_host_resume_game(&g_host);
         }
-        if (ImGui::Button("ПЕРЕЗАПУСТИТЬ ИГРУ", ImVec2(-1.0f, 48.0f)))
+        if (ImGui::Button(
+                g_host.audio_muted ? "ВКЛЮЧИТЬ ЗВУК" : "ВЫКЛЮЧИТЬ ЗВУК",
+                ImVec2(-1.0f, 40.0f))) {
+            gx_libretro_host_set_audio_muted(&g_host, !g_host.audio_muted);
+            mark_settings_dirty();
+            apply_audio_settings();
+        }
+        int quick_volume = static_cast<int>(g_host.audio_volume_percent);
+        ImGui::SetNextItemWidth(-1.0f);
+        if (ImGui::SliderInt("ГРОМКОСТЬ", &quick_volume, 0, 100, "%d%%")) {
+            if (gx_libretro_host_set_audio_volume(
+                    &g_host, static_cast<unsigned>(quick_volume))) {
+                mark_settings_dirty();
+                apply_audio_settings();
+            }
+        }
+        if (ImGui::Button("ПЕРЕЗАПУСТИТЬ ИГРУ", ImVec2(-1.0f, 44.0f))) {
+            g_unload_game_confirmation = false;
             g_reset_confirmation = true;
+        }
         if (g_reset_confirmation) {
             ImGui::TextWrapped("Перезапустить текущую игру? Текущий игровой прогресс может быть потерян.");
             const float confirm_width =
@@ -1488,8 +1507,10 @@ static void draw_game()
                 g_reset_confirmation = false;
         }
         if (!g_unload_game_confirmation) {
-            if (ImGui::Button("В БИБЛИОТЕКУ", ImVec2(-1.0f, 48.0f)))
+            if (ImGui::Button("В БИБЛИОТЕКУ", ImVec2(-1.0f, 44.0f))) {
+                g_reset_confirmation = false;
                 g_unload_game_confirmation = true;
+            }
         } else {
             ImGui::TextWrapped(
                 "Выйти из текущей игры и вернуться в библиотеку? "
