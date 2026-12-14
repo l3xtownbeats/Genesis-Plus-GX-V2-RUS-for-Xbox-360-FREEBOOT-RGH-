@@ -1950,22 +1950,30 @@ int main()
             ImGui::SetNextWindowSize(ImVec2(
                 static_cast<float>(g_width),
                 static_cast<float>(g_height)));
-            ImGui::Begin("##frontend-root", nullptr,
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,
+                                ImVec2(0.0f, 0.0f));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+            const bool root_visible = ImGui::Begin(
+                "##frontend-root", nullptr,
                 ImGuiWindowFlags_NoDecoration |
                 ImGuiWindowFlags_NoMove |
                 ImGuiWindowFlags_NoResize |
                 ImGuiWindowFlags_NoSavedSettings);
+            ImGui::PopStyleVar(3);
 
-            if (g_settings_page)
-                draw_settings();
-            else if (g_achievements_page)
-                draw_achievements();
-            else if (g_authors_page)
-                draw_authors();
-            else
-                draw_game_library();
+            if (root_visible) {
+                if (g_settings_page)
+                    draw_settings();
+                else if (g_achievements_page)
+                    draw_achievements();
+                else if (g_authors_page)
+                    draw_authors();
+                else
+                    draw_game_library();
 
-            draw_exit_confirmation();
+                draw_exit_confirmation();
+            }
             ImGui::End();
         }
         ImGui::Render();
