@@ -324,6 +324,8 @@ static void test_core_options_are_inserted_into_matching_categories(void)
     assert(item.from_core);
     assert(strcmp(item.id, "genesis_plus_gx_psg_channel_0_volume") == 0);
     assert(strcmp(item.label, "PSG — тональный канал 1") == 0);
+    assert(item.help != NULL);
+    assert(strstr(item.help, "Индивидуальная громкость") != NULL);
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_LEFT) ==
            GX_SETTINGS_MENU_VALUE_CHANGED);
     assert(host.options.states[3].selected_value == 1U);
