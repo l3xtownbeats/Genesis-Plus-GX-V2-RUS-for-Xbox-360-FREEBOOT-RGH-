@@ -2,6 +2,8 @@
 #include <cstring>
 #include <cstdint>
 #include <cstdlib>
+#include <cerrno>
+#include <sys/stat.h>
 
 #ifndef GX_UI_FONT_PATH
 #error "GX_UI_FONT_PATH must point to the embedded DejaVu Sans font"
@@ -453,6 +455,19 @@ static uint64_t save_state_path_hash(const char *path)
         hash *= UINT64_C(1099511628211);
     }
     return hash;
+}
+
+static bool ensure_save_directory()
+{
+    struct stat status;
+    if (stat(kSaveRoot, &status) == 0)
+        return S_ISDIR(status.st_mode) != 0;
+    if (errno != ENOENT)
+        return false;
+    if (mkdir(kSaveRoot, 0777) == 0)
+        return true;
+    return errno == EEXIST && stat(kSaveRoot, &status) == 0 &&
+           S_ISDIR(status.st_mode) != 0;
 }
 
 static bool build_save_state_paths(char *state_path,
@@ -1830,6 +1845,8 @@ int main()
     }
     g_core_ready = true;
 
+    if (!ensure_save_directory())
+        std::printf("[Genesis] Save directory is unavailable: %s\\n", kSaveRoot);
     load_settings();
     apply_audio_settings();
     gx_settings_menu_init(&g_settings_menu, &g_host,
