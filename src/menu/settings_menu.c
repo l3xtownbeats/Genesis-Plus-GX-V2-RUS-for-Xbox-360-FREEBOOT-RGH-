@@ -343,6 +343,66 @@ static const char *gx_core_option_label_ru(const char *key,
         return "Скрыть боковые поля Master System";
     if (strcmp(key, "genesis_plus_gx_blargg_ntsc_filter") == 0)
         return "Фильтр NTSC (Blargg)";
+    if (strcmp(key, "genesis_plus_gx_lcd_filter") == 0)
+        return "Фильтр LCD";
+    if (strcmp(key, "genesis_plus_gx_sound_output") == 0)
+        return "Вывод звука";
+    if (strcmp(key, "genesis_plus_gx_audio_filter") == 0)
+        return "Аудиофильтр";
+    if (strcmp(key, "genesis_plus_gx_lowpass_range") == 0)
+        return "Частота среза аудиофильтра";
+    if (strcmp(key, "genesis_plus_gx_psg_preamp") == 0)
+        return "Уровень PSG";
+    if (strcmp(key, "genesis_plus_gx_fm_preamp") == 0)
+        return "Уровень FM-синтезатора";
+    if (strcmp(key, "genesis_plus_gx_cdda_volume") == 0)
+        return "Громкость CD-DA";
+    if (strcmp(key, "genesis_plus_gx_pcm_volume") == 0)
+        return "Громкость PCM";
+    if (strcmp(key, "genesis_plus_gx_audio_eq_low") == 0)
+        return "Эквалайзер — низкие частоты";
+    if (strcmp(key, "genesis_plus_gx_audio_eq_mid") == 0)
+        return "Эквалайзер — средние частоты";
+    if (strcmp(key, "genesis_plus_gx_audio_eq_high") == 0)
+        return "Эквалайзер — высокие частоты";
+    if (strcmp(key, "genesis_plus_gx_psg_channel_0_volume") == 0)
+        return "PSG — тональный канал 1";
+    if (strcmp(key, "genesis_plus_gx_psg_channel_1_volume") == 0)
+        return "PSG — тональный канал 2";
+    if (strcmp(key, "genesis_plus_gx_psg_channel_2_volume") == 0)
+        return "PSG — тональный канал 3";
+    if (strcmp(key, "genesis_plus_gx_psg_channel_3_volume") == 0)
+        return "PSG — шумовой канал";
+    if (strcmp(key, "genesis_plus_gx_md_channel_0_volume") == 0)
+        return "Mega Drive FM — канал 1";
+    if (strcmp(key, "genesis_plus_gx_md_channel_1_volume") == 0)
+        return "Mega Drive FM — канал 2";
+    if (strcmp(key, "genesis_plus_gx_md_channel_2_volume") == 0)
+        return "Mega Drive FM — канал 3";
+    if (strcmp(key, "genesis_plus_gx_md_channel_3_volume") == 0)
+        return "Mega Drive FM — канал 4";
+    if (strcmp(key, "genesis_plus_gx_md_channel_4_volume") == 0)
+        return "Mega Drive FM — канал 5";
+    if (strcmp(key, "genesis_plus_gx_md_channel_5_volume") == 0)
+        return "Mega Drive FM — канал 6";
+    if (strcmp(key, "genesis_plus_gx_sms_fm_channel_0_volume") == 0)
+        return "Master System FM — канал 1";
+    if (strcmp(key, "genesis_plus_gx_sms_fm_channel_1_volume") == 0)
+        return "Master System FM — канал 2";
+    if (strcmp(key, "genesis_plus_gx_sms_fm_channel_2_volume") == 0)
+        return "Master System FM — канал 3";
+    if (strcmp(key, "genesis_plus_gx_sms_fm_channel_3_volume") == 0)
+        return "Master System FM — канал 4";
+    if (strcmp(key, "genesis_plus_gx_sms_fm_channel_4_volume") == 0)
+        return "Master System FM — канал 5";
+    if (strcmp(key, "genesis_plus_gx_sms_fm_channel_5_volume") == 0)
+        return "Master System FM — канал 6";
+    if (strcmp(key, "genesis_plus_gx_sms_fm_channel_6_volume") == 0)
+        return "Master System FM — канал 7";
+    if (strcmp(key, "genesis_plus_gx_sms_fm_channel_7_volume") == 0)
+        return "Master System FM — канал 8";
+    if (strcmp(key, "genesis_plus_gx_sms_fm_channel_8_volume") == 0)
+        return "Master System FM — канал 9";
     return fallback;
 }
 
