@@ -192,6 +192,51 @@ static void test_override_round_trip_and_old_keys(void)
     assert(gx_libretro_core_options_take_update(&loaded));
 }
 
+static void test_extended_audio_option_capacity(void)
+{
+    enum { OPTION_COUNT = 80 };
+    static char keys[OPTION_COUNT][48];
+    static struct retro_core_option_v2_definition definitions[OPTION_COUNT + 1U];
+    static struct retro_core_option_v2_category categories[] = {
+        { "audio", "Audio", "Audio" },
+        { "channel_volume", "Channel Volume", "Individual channel volume" },
+        { NULL, NULL, NULL }
+    };
+    struct retro_core_options_v2 options = {
+        categories,
+        definitions
+    };
+    gx_libretro_core_options_adapter adapter;
+
+    memset(keys, 0, sizeof(keys));
+    memset(definitions, 0, sizeof(definitions));
+    for (unsigned i = 0U; i < OPTION_COUNT; ++i) {
+        (void)snprintf(keys[i], sizeof(keys[i]), "extended_option_%02u", i);
+        definitions[i].key = keys[i];
+        definitions[i].desc = keys[i];
+        definitions[i].desc_categorized = keys[i];
+        definitions[i].info = "Extended audio option";
+        definitions[i].info_categorized = "Extended audio option";
+        definitions[i].category_key =
+            i >= 61U ? "channel_volume" : "audio";
+        definitions[i].values[0].value = "0";
+        definitions[i].values[0].label = "0%";
+        definitions[i].values[1].value = "100";
+        definitions[i].values[1].label = "100%";
+        definitions[i].values[2].value = NULL;
+        definitions[i].values[2].label = NULL;
+        definitions[i].default_value = "100";
+    }
+    definitions[OPTION_COUNT].key = NULL;
+
+    assert(gx_libretro_core_options_bind(&adapter, &options));
+    assert(gx_libretro_core_options_count(&adapter) == OPTION_COUNT);
+    assert(strcmp(gx_libretro_core_options_get_variable(
+        &adapter, "extended_option_79"), "100") == 0);
+    assert(strcmp(gx_libretro_core_options_get_label(
+        &adapter, 79U), "extended_option_79") == 0);
+}
+
 static void test_invalid_tables(void)
 {
     gx_libretro_core_options_adapter adapter;
@@ -210,6 +255,7 @@ int main(void)
     test_intl_partial_definition_fallback();
     test_updates_reset_and_validation();
     test_override_round_trip_and_old_keys();
+    test_extended_audio_option_capacity();
     test_invalid_tables();
     puts("PASS: libretro Core Options V2 adapter tests");
     return 0;
