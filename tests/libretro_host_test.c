@@ -32,6 +32,7 @@ static enum retro_pixel_format g_video_format;
 static const char *g_system_directory;
 static const char *g_save_directory;
 static char g_loaded_path[256];
+static unsigned char g_serialized_state[32];
 
 static INPUT_STATE g_pads[2];
 static uint32_t g_pad_status[2];
@@ -231,6 +232,27 @@ static void fake_core_reset(void)
 {
 }
 
+static size_t fake_serialize_size(void)
+{
+    return sizeof(g_serialized_state);
+}
+
+static bool fake_serialize(void *data, size_t size)
+{
+    if (data == NULL || size != sizeof(g_serialized_state))
+        return false;
+    memcpy(data, g_serialized_state, sizeof(g_serialized_state));
+    return true;
+}
+
+static bool fake_unserialize(const void *data, size_t size)
+{
+    if (data == NULL || size != sizeof(g_serialized_state))
+        return false;
+    memcpy(g_serialized_state, data, sizeof(g_serialized_state));
+    return true;
+}
+
 static void fake_core_run(void)
 {
     ++g_run_calls;
@@ -330,6 +352,9 @@ static gx_libretro_core_api make_fake_core_api(void)
     api.unload_game = fake_unload_game;
     api.run = fake_core_run;
     api.reset = fake_core_reset;
+    api.serialize_size = fake_serialize_size;
+    api.serialize = fake_serialize;
+    api.unserialize = fake_unserialize;
     return api;
 }
 
@@ -442,6 +467,17 @@ static void test_host_callbacks_gameplay_and_options(void)
     assert(g_load_calls == 1U);
     assert(gx_libretro_host_is_loaded(&host));
     assert(strcmp(g_loaded_path, "game:\\Roms\\Sonic.bin") == 0);
+    assert(gx_libretro_host_serialize_size(&host) == sizeof(g_serialized_state));
+    {
+        unsigned char state[sizeof(g_serialized_state)];
+        memset(g_serialized_state, 0x5AU, sizeof(g_serialized_state));
+        assert(gx_libretro_host_serialize(&host, state, sizeof(state)));
+        memset(g_serialized_state, 0, sizeof(g_serialized_state));
+        assert(gx_libretro_host_unserialize(&host, state, sizeof(state)));
+        assert(memcmp(g_serialized_state, state, sizeof(state)) == 0);
+        assert(!gx_libretro_host_serialize(&host, state, sizeof(state) - 1U));
+        assert(!gx_libretro_host_unserialize(&host, state, sizeof(state) - 1U));
+    }
     assert(gx_libretro_host_load_game(&host, "game:\\Roms\\Other.bin") ==
            GX_LIBRETRO_HOST_ALREADY_LOADED);
 
