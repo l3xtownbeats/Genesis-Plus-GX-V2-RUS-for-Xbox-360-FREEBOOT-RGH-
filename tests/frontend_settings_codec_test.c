@@ -49,12 +49,12 @@ static void test_collect_encode_decode_apply_round_trip(void)
 {
     gx_libretro_host source_host;
     gx_libretro_host target_host;
-    gx_config_pair pairs[8];
+    gx_config_pair pairs[16];
     gx_core_setting_override core_workspace[8];
     char core_keys[8][GX_CONFIG_KEY_MAX];
     char base_values[GX_FRONTEND_SETTINGS_BASE_PAIR_COUNT][GX_CONFIG_VALUE_MAX];
     char encoded[4096];
-    gx_config_value decoded[8];
+    gx_config_value decoded[16];
     gx_frontend_settings_codec_report report;
     size_t pair_count = 0U;
     size_t encoded_bytes = 0U;
@@ -75,7 +75,7 @@ static void test_collect_encode_decode_apply_round_trip(void)
     assert(gx_frontend_settings_codec_collect(
         &source_host, pairs, 8U, core_workspace, 8U, core_keys, 8U,
         base_values, &pair_count, &report) == GX_CONFIG_OK);
-    assert(pair_count == 7U);
+    assert(pair_count == 9U);
     assert(report.core_overrides == 1U);
     assert(strcmp(pairs[0].key, "video.aspect") == 0);
     assert(strcmp(pairs[0].value, "16:9") == 0);
@@ -88,14 +88,18 @@ static void test_collect_encode_decode_apply_round_trip(void)
     assert(strcmp(pairs[4].value, "2") == 0);
     assert(strcmp(pairs[5].key, "ui.scale") == 0);
     assert(strcmp(pairs[5].value, "1") == 0);
-    assert(strcmp(pairs[6].key, "core.genesis_plus_gx_region_detect") == 0);
-    assert(strcmp(pairs[6].value, "pal") == 0);
+    assert(strcmp(pairs[6].key, "audio.volume") == 0);
+    assert(strcmp(pairs[6].value, "100") == 0);
+    assert(strcmp(pairs[7].key, "audio.muted") == 0);
+    assert(strcmp(pairs[7].value, "0") == 0);
+    assert(strcmp(pairs[8].key, "core.genesis_plus_gx_region_detect") == 0);
+    assert(strcmp(pairs[8].value, "pal") == 0);
 
     assert(gx_config_encode(pairs, pair_count, encoded, sizeof(encoded),
                             &encoded_bytes) == GX_CONFIG_OK);
     assert(gx_config_decode(encoded, encoded_bytes, decoded, 8U,
                             &decoded_count) == GX_CONFIG_OK);
-    assert(decoded_count == 7U);
+    assert(decoded_count == 9U);
 
     init_host(&target_host, true);
     assert(gx_frontend_settings_codec_apply(
@@ -106,6 +110,8 @@ static void test_collect_encode_decode_apply_round_trip(void)
     assert(gx_libretro_host_get_stick_deadzone(&target_host) == 25U);
     assert(target_host.ui_theme == 2U);
     assert(target_host.ui_scale == 1U);
+    assert(gx_libretro_host_get_audio_volume(&target_host) == 100U);
+    assert(!gx_libretro_host_get_audio_muted(&target_host));
     assert(strcmp(gx_libretro_host_get_option(
         &target_host, "genesis_plus_gx_region_detect"), "pal") == 0);
     assert(report.core_overrides == 1U);
