@@ -237,13 +237,13 @@ static void test_core_options_are_inserted_into_matching_categories(void)
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_CONFIRM) ==
            GX_SETTINGS_MENU_PAGE_CHANGED);
     assert(gx_settings_menu_current_page(&menu) == GX_SETTINGS_PAGE_GRAPHICS);
-    assert(gx_settings_menu_item_count(&menu) == 3U);
-    assert(gx_settings_menu_get_item(&menu, 2U, &item));
+    assert(gx_settings_menu_item_count(&menu) == 4U);
+    assert(gx_settings_menu_get_item(&menu, 3U, &item));
     assert(item.from_core);
     assert(strcmp(item.id, "fake_video_aspect") == 0);
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_DOWN) ==
            GX_SETTINGS_MENU_SELECTION_CHANGED);
-    assert(gx_settings_menu_selected_index(&menu) == 2U);
+    assert(gx_settings_menu_selected_index(&menu) == 3U);
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_RIGHT) ==
            GX_SETTINGS_MENU_VALUE_CHANGED);
     assert(host.options.states[0].selected_value == 1U);
