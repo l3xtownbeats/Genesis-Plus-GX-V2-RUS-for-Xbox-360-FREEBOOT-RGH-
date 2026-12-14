@@ -23,6 +23,18 @@ bool retro_load_game(const struct retro_game_info *game) { (void)game; return tr
 void retro_unload_game(void) {}
 void retro_run(void) {}
 void retro_reset(void) {}
+size_t retro_serialize_size(void) { return 16U; }
+bool retro_serialize(void *data, size_t size)
+{
+    if (data == NULL || size != 16U)
+        return false;
+    memset(data, 0xA5, size);
+    return true;
+}
+bool retro_unserialize(const void *data, size_t size)
+{
+    return data != NULL && size == 16U;
+}
 
 static void test_static_symbol_binding(void)
 {
@@ -45,6 +57,9 @@ static void test_static_symbol_binding(void)
     assert(api.unload_game == retro_unload_game);
     assert(api.run == retro_run);
     assert(api.reset == retro_reset);
+    assert(api.serialize_size == retro_serialize_size);
+    assert(api.serialize == retro_serialize);
+    assert(api.unserialize == retro_unserialize);
 }
 
 static void test_api_version_mismatch_clears_output(void)
@@ -68,6 +83,9 @@ static void test_api_version_mismatch_clears_output(void)
     assert(api.unload_game == NULL);
     assert(api.run == NULL);
     assert(api.reset == NULL);
+    assert(api.serialize_size == NULL);
+    assert(api.serialize == NULL);
+    assert(api.unserialize == NULL);
 }
 
 int main(void)
