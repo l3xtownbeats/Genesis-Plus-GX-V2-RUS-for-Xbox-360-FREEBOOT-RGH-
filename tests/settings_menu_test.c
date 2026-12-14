@@ -58,7 +58,7 @@ static void bind_fake_core_options(gx_libretro_host *host)
     adapter->sources[2].value_count = 3U;
     adapter->sources[2].default_value = "auto";
 
-    adapter->sources[3].key = "fake_psg_channel_0_volume";
+    adapter->sources[3].key = "genesis_plus_gx_psg_channel_0_volume";
     adapter->sources[3].label = "PSG Tone Channel 0 Volume %";
     adapter->sources[3].description = "Fake per-channel audio level.";
     adapter->sources[3].category = "channel_volume";
@@ -323,7 +323,6 @@ static void test_core_options_are_inserted_into_matching_categories(void)
     assert(gx_settings_menu_get_item(&menu, 4U, &item));
     assert(item.from_core);
     assert(strcmp(item.id, "fake_psg_channel_0_volume") == 0);
-    assert(strcmp(item.label, "PSG Tone Channel 0 Volume %") != 0);
     assert(strcmp(item.label, "PSG — тональный канал 1") == 0);
     assert(gx_settings_menu_handle_input(&menu, GX_SETTINGS_INPUT_LEFT) ==
            GX_SETTINGS_MENU_VALUE_CHANGED);
