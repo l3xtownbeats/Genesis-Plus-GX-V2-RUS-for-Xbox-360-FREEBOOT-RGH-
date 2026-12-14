@@ -22,6 +22,12 @@ public:
     uint32_t underruns() const;
     uint32_t overruns() const;
 
+    /* Lock-free master audio controls; safe to update while the feeder runs. */
+    bool set_volume_percent(unsigned percent);
+    unsigned volume_percent() const;
+    void set_muted(bool muted);
+    bool muted() const;
+
 private:
     struct StereoFrame {
         int16_t left;
@@ -42,6 +48,8 @@ private:
     volatile uint32_t read_index_;
     volatile uint32_t underruns_;
     volatile uint32_t overruns_;
+    volatile uint32_t volume_percent_;
+    volatile uint32_t muted_;
 
     HANDLE thread_;
     double resample_phase_;
