@@ -24,6 +24,8 @@ static void init_host(gx_libretro_host *host, bool with_core_options)
     host->initialized = true;
     gx_video_settings_init(&host->video_settings);
     gx_xsdk_input_init(&host->input);
+    host->audio_volume_percent = 100U;
+    host->audio_muted = false;
 
     if (!with_core_options)
         return;
@@ -68,6 +70,8 @@ static void test_collect_encode_decode_apply_round_trip(void)
     assert(gx_libretro_host_set_stick_deadzone(&source_host, 25U));
     source_host.ui_theme = 2U;
     source_host.ui_scale = 1U;
+    assert(gx_libretro_host_set_audio_volume(&source_host, 75U));
+    gx_libretro_host_set_audio_muted(&source_host, true);
     assert(gx_libretro_host_set_option(
         &source_host, "genesis_plus_gx_region_detect", "pal") ==
         GX_CORE_SETTINGS_OK);
@@ -89,9 +93,9 @@ static void test_collect_encode_decode_apply_round_trip(void)
     assert(strcmp(pairs[5].key, "ui.scale") == 0);
     assert(strcmp(pairs[5].value, "1") == 0);
     assert(strcmp(pairs[6].key, "audio.volume") == 0);
-    assert(strcmp(pairs[6].value, "100") == 0);
+    assert(strcmp(pairs[6].value, "75") == 0);
     assert(strcmp(pairs[7].key, "audio.muted") == 0);
-    assert(strcmp(pairs[7].value, "0") == 0);
+    assert(strcmp(pairs[7].value, "1") == 0);
     assert(strcmp(pairs[8].key, "core.genesis_plus_gx_region_detect") == 0);
     assert(strcmp(pairs[8].value, "pal") == 0);
 
@@ -110,8 +114,8 @@ static void test_collect_encode_decode_apply_round_trip(void)
     assert(gx_libretro_host_get_stick_deadzone(&target_host) == 25U);
     assert(target_host.ui_theme == 2U);
     assert(target_host.ui_scale == 1U);
-    assert(gx_libretro_host_get_audio_volume(&target_host) == 100U);
-    assert(!gx_libretro_host_get_audio_muted(&target_host));
+    assert(gx_libretro_host_get_audio_volume(&target_host) == 75U);
+    assert(gx_libretro_host_get_audio_muted(&target_host));
     assert(strcmp(gx_libretro_host_get_option(
         &target_host, "genesis_plus_gx_region_detect"), "pal") == 0);
     assert(report.core_overrides == 1U);
