@@ -33,6 +33,9 @@ typedef struct gx_libretro_core_api {
     void (*unload_game)(void);
     void (*run)(void);
     void (*reset)(void);
+    size_t (*serialize_size)(void);
+    bool (*serialize)(void *data, size_t size);
+    bool (*unserialize)(const void *data, size_t size);
 } gx_libretro_core_api;
 
 typedef struct gx_libretro_host_io {
@@ -163,6 +166,11 @@ bool gx_libretro_host_set_video_shader_profile(
 unsigned gx_libretro_host_get_stick_deadzone(const gx_libretro_host *host);
 bool gx_libretro_host_set_stick_deadzone(gx_libretro_host *host,
                                          unsigned percent);
+size_t gx_libretro_host_serialize_size(const gx_libretro_host *host);
+bool gx_libretro_host_serialize(gx_libretro_host *host,
+                               void *data, size_t size);
+bool gx_libretro_host_unserialize(gx_libretro_host *host,
+                                  const void *data, size_t size);
 unsigned gx_libretro_host_get_audio_volume(const gx_libretro_host *host);
 bool gx_libretro_host_set_audio_volume(gx_libretro_host *host,
                                        unsigned percent);
