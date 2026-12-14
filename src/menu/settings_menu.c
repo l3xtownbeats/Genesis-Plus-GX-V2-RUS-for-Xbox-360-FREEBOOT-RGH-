@@ -47,8 +47,8 @@ static const gx_static_menu_item gx_root_items[] = {
       "Формат изображения 4:3 / 16:9 и область вывода.", GX_SETTINGS_PAGE_DISPLAY },
     { GX_SETTINGS_ITEM_SUBMENU, "settings.graphics", "Графика",
       "Фильтрация текстур, чёткость изображения и параметры видео ядра.", GX_SETTINGS_PAGE_GRAPHICS },
-    { GX_SETTINGS_ITEM_SUBMENU, "settings.colour", "Цвет",
-      "Настройки цвета, доступные в активном ядре и видеодрайвере.", GX_SETTINGS_PAGE_COLOUR },
+    { GX_SETTINGS_ITEM_SUBMENU, "settings.colour", "Цвет и ТВ-фильтры",
+      "Фильтры NTSC/LCD, которые действительно доступны в ядре Genesis Plus GX.", GX_SETTINGS_PAGE_COLOUR },
     { GX_SETTINGS_ITEM_SUBMENU, "settings.audio", "Звук",
       "Вывод звука и параметры каналов, предоставляемые ядром.", GX_SETTINGS_PAGE_AUDIO },
     { GX_SETTINGS_ITEM_SUBMENU, "settings.controls", "Управление",
@@ -80,8 +80,8 @@ static const gx_static_menu_item gx_graphics_items[] = {
 };
 
 static const gx_static_menu_item gx_colour_items[] = {
-    { GX_SETTINGS_ITEM_LABEL, "colour.status", "Настройки цвета",
-      "Отдельные регуляторы коррекции цвета пока не подключены к текущему host.",
+    { GX_SETTINGS_ITEM_LABEL, "colour.filters", "Фильтры изображения",
+      "Фильтры NTSC и LCD, предоставляемые Genesis Plus GX. Здесь показаны только параметры, реально объявленные ядром.",
       GX_SETTINGS_PAGE_ROOT }
 };
 
@@ -134,7 +134,7 @@ static const char *gx_page_title(gx_settings_page_id page)
     case GX_SETTINGS_PAGE_ROOT: return "Настройки";
     case GX_SETTINGS_PAGE_DISPLAY: return "Экран";
     case GX_SETTINGS_PAGE_GRAPHICS: return "Графика";
-    case GX_SETTINGS_PAGE_COLOUR: return "Цвет";
+    case GX_SETTINGS_PAGE_COLOUR: return "Цвет и ТВ-фильтры";
     case GX_SETTINGS_PAGE_AUDIO: return "Звук";
     case GX_SETTINGS_PAGE_CONTROLS: return "Управление";
     case GX_SETTINGS_PAGE_GAME_SAVES: return "Игра и сохранения";
@@ -195,8 +195,15 @@ static bool gx_has_core_options(const gx_settings_menu *menu)
            gx_libretro_host_get_options(menu->host) != NULL;
 }
 
+static bool gx_is_colour_filter_option(const char *key)
+{
+    return key != NULL &&
+        (strcmp(key, "genesis_plus_gx_blargg_ntsc_filter") == 0 ||
+         strcmp(key, "genesis_plus_gx_lcd_filter") == 0);
+}
+
 static bool gx_core_option_matches_page(
-    gx_settings_page_id page, const char *category)
+    gx_settings_page_id page, const char *category, const char *key)
 {
     if (category == NULL)
         return false;
@@ -205,7 +212,11 @@ static bool gx_core_option_matches_page(
     case GX_SETTINGS_PAGE_DISPLAY:
         return false;
     case GX_SETTINGS_PAGE_GRAPHICS:
-        return strcmp(category, "video") == 0;
+        return strcmp(category, "video") == 0 &&
+               !gx_is_colour_filter_option(key);
+    case GX_SETTINGS_PAGE_COLOUR:
+        return strcmp(category, "video") == 0 &&
+               gx_is_colour_filter_option(key);
     case GX_SETTINGS_PAGE_AUDIO:
         return strcmp(category, "audio") == 0 ||
                strcmp(category, "channel_volume") == 0;
@@ -232,7 +243,7 @@ static size_t gx_core_option_count_for_page(const gx_settings_menu *menu,
     adapter = gx_libretro_host_get_options(menu->host);
     for (i = 0U; i < gx_libretro_core_options_count(adapter); ++i) {
         const gx_core_setting_source *source = &adapter->sources[i];
-        if (gx_core_option_matches_page(page, source->category))
+        if (gx_core_option_matches_page(page, source->category, source->key))
             ++count;
     }
 
@@ -524,7 +535,7 @@ bool gx_settings_menu_get_item(const gx_settings_menu *menu,
              ++option_index) {
             const gx_core_setting_source *core_source =
                 &adapter->sources[option_index];
-            if (!gx_core_option_matches_page(page, core_source->category))
+            if (!gx_core_option_matches_page(page, core_source->category, core_source->key))
                 continue;
             if (visible_index++ != index)
                 continue;
