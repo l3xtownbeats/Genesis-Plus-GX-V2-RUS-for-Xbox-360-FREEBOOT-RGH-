@@ -10,6 +10,8 @@ GxAudioOutput::GxAudioOutput()
     , read_index_(0U)
     , underruns_(0U)
     , overruns_(0U)
+    , volume_percent_(100U)
+    , muted_(0U)
     , thread_(0U)
     , resample_phase_(0.0)
     , resample_step_(1.0)
@@ -186,6 +188,29 @@ uint32_t GxAudioOutput::overruns() const
     return __atomic_load_n(&overruns_, __ATOMIC_RELAXED);
 }
 
+bool GxAudioOutput::set_volume_percent(unsigned percent)
+{
+    if (percent > 100U)
+        return false;
+    __atomic_store_n(&volume_percent_, percent, __ATOMIC_RELEASE);
+    return true;
+}
+
+unsigned GxAudioOutput::volume_percent() const
+{
+    return __atomic_load_n(&volume_percent_, __ATOMIC_ACQUIRE);
+}
+
+void GxAudioOutput::set_muted(bool muted)
+{
+    __atomic_store_n(&muted_, muted ? 1U : 0U, __ATOMIC_RELEASE);
+}
+
+bool GxAudioOutput::muted() const
+{
+    return __atomic_load_n(&muted_, __ATOMIC_ACQUIRE) != 0U;
+}
+
 uint32_t GxAudioOutput::feeder_entry(void *context)
 {
     if (context == nullptr)
@@ -216,11 +241,19 @@ uint32_t GxAudioOutput::feeder_loop()
         float *const back_right = output + 5U * XSDK_AUDIO_FRAME_SAMPLES;
 
         bool had_audio = false;
+        const uint32_t volume =
+            __atomic_load_n(&volume_percent_, __ATOMIC_ACQUIRE);
+        const bool muted_now =
+            __atomic_load_n(&muted_, __ATOMIC_ACQUIRE) != 0U;
+        const float gain = muted_now
+            ? 0.0f
+            : static_cast<float>(volume) * 0.01f;
+
         for (uint32_t i = 0U; i < XSDK_AUDIO_FRAME_SAMPLES; ++i) {
             StereoFrame sample = {};
             if (pop_output_frame(&sample)) {
-                left[i] = static_cast<float>(sample.left) / 32768.0f;
-                right[i] = static_cast<float>(sample.right) / 32768.0f;
+                left[i] = (static_cast<float>(sample.left) / 32768.0f) * gain;
+                right[i] = (static_cast<float>(sample.right) / 32768.0f) * gain;
                 had_audio = true;
             } else {
                 left[i] = 0.0f;
