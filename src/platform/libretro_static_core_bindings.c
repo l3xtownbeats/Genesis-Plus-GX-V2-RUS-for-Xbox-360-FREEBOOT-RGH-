@@ -26,6 +26,9 @@ bool gx_libretro_static_core_api_bind(gx_libretro_core_api *api)
     api->unload_game = retro_unload_game;
     api->run = retro_run;
     api->reset = retro_reset;
+    api->serialize_size = retro_serialize_size;
+    api->serialize = retro_serialize;
+    api->unserialize = retro_unserialize;
 
     return true;
 }
