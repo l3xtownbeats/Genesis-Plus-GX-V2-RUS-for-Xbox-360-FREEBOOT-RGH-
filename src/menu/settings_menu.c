@@ -439,8 +439,6 @@ bool gx_settings_menu_get_item(const gx_settings_menu *menu,
             item->suffix = "%";
             item->value = gx_host_ready(menu)
                 ? (int)gx_libretro_host_get_audio_volume(menu->host) : 100;
-            item->value_text = item->enabled
-                ? NULL : "НЕДОСТУПНО";
             item->enabled = gx_host_ready(menu);
             return true;
         }
