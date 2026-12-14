@@ -380,6 +380,35 @@ bool gx_libretro_host_set_stick_deadzone(gx_libretro_host *host,
     return gx_xsdk_input_set_deadzone(&host->input, percent);
 }
 
+size_t gx_libretro_host_serialize_size(const gx_libretro_host *host)
+{
+    if (host == NULL || !host->initialized || !host->game_loaded ||
+        host->core.serialize_size == NULL || host->core.serialize == NULL ||
+        host->core.unserialize == NULL)
+        return 0U;
+    return host->core.serialize_size();
+}
+
+bool gx_libretro_host_serialize(gx_libretro_host *host,
+                                void *data, size_t size)
+{
+    const size_t expected = gx_libretro_host_serialize_size(host);
+    if (expected == 0U || data == NULL || size != expected ||
+        host->frame_active)
+        return false;
+    return host->core.serialize(data, size);
+}
+
+bool gx_libretro_host_unserialize(gx_libretro_host *host,
+                                  const void *data, size_t size)
+{
+    const size_t expected = gx_libretro_host_serialize_size(host);
+    if (expected == 0U || data == NULL || size != expected ||
+        host->frame_active)
+        return false;
+    return host->core.unserialize(data, size);
+}
+
 unsigned gx_libretro_host_get_audio_volume(const gx_libretro_host *host)
 {
     return host != NULL && host->initialized
