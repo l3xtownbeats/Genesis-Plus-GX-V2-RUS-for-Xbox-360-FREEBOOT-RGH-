@@ -1620,8 +1620,8 @@ static void draw_game()
     }
 
     if (gx_libretro_host_quick_menu_open(&g_host)) {
-        const float quick_width = 520.0f;
-        const float quick_height = 476.0f;
+        const float quick_width = 560.0f;
+        const float quick_height = 540.0f;
         ImGui::SetNextWindowPos(ImVec2(
             (static_cast<float>(g_width) - quick_width) * 0.5f,
             (static_cast<float>(g_height) - quick_height) * 0.5f));
@@ -1633,15 +1633,16 @@ static void draw_game()
                            "ИГРА ПРИОСТАНОВЛЕНА");
         ImGui::TextDisabled("L3 + R3  /  БЫСТРЫЙ ДОСТУП");
         ImGui::Separator();
-        if (ImGui::Button("ПРОДОЛЖИТЬ ИГРУ", ImVec2(-1.0f, 48.0f))) {
+        if (ImGui::Button("ПРОДОЛЖИТЬ ИГРУ", ImVec2(-1.0f, 46.0f))) {
             g_reset_confirmation = false;
             g_unload_game_confirmation = false;
+            g_load_state_confirmation = false;
             (void)save_settings(false);
             (void)gx_libretro_host_resume_game(&g_host);
         }
         if (ImGui::Button(
                 g_host.audio_muted ? "ВКЛЮЧИТЬ ЗВУК" : "ВЫКЛЮЧИТЬ ЗВУК",
-                ImVec2(-1.0f, 40.0f))) {
+                ImVec2(-1.0f, 38.0f))) {
             gx_libretro_host_set_audio_muted(&g_host, !g_host.audio_muted);
             mark_settings_dirty();
             apply_audio_settings();
@@ -1655,7 +1656,45 @@ static void draw_game()
                 apply_audio_settings();
             }
         }
-        if (ImGui::Button("ПЕРЕЗАПУСТИТЬ ИГРУ", ImVec2(-1.0f, 44.0f))) {
+
+        const bool save_state_supported =
+            g_persistence_ready &&
+            gx_libretro_host_serialize_size(&g_host) > 0U;
+        if (save_state_supported) {
+            if (ImGui::Button("СОХРАНИТЬ СОСТОЯНИЕ", ImVec2(-1.0f, 40.0f)))
+                (void)save_current_state();
+
+            if (!g_load_state_confirmation) {
+                if (ImGui::Button("ЗАГРУЗИТЬ СОСТОЯНИЕ", ImVec2(-1.0f, 40.0f))) {
+                    g_reset_confirmation = false;
+                    g_unload_game_confirmation = false;
+                    g_load_state_confirmation = true;
+                }
+            } else {
+                ImGui::TextWrapped(
+                    "Загрузить сохранение для этой игры? Текущий прогресс "
+                    "будет заменён состоянием из файла.");
+                const float state_button_width =
+                    (ImGui::GetContentRegionAvail().x - 10.0f) * 0.5f;
+                if (ImGui::Button(
+                        "ЗАГРУЗИТЬ", ImVec2(state_button_width, 40.0f))) {
+                    (void)load_current_state();
+                    g_load_state_confirmation = false;
+                }
+                ImGui::SameLine(0.0f, 10.0f);
+                if (ImGui::Button(
+                        "ОТМЕНА", ImVec2(state_button_width, 40.0f)))
+                    g_load_state_confirmation = false;
+            }
+        } else {
+            ImGui::TextDisabled("СОХРАНЕНИЕ СОСТОЯНИЯ НЕДОСТУПНО");
+        }
+
+        if (g_quick_menu_status[0] != '\0')
+            ImGui::TextWrapped("%s", g_quick_menu_status);
+
+        if (ImGui::Button("ПЕРЕЗАПУСТИТЬ ИГРУ", ImVec2(-1.0f, 42.0f))) {
+            g_load_state_confirmation = false;
             g_unload_game_confirmation = false;
             g_reset_confirmation = true;
         }
@@ -1672,8 +1711,9 @@ static void draw_game()
                 g_reset_confirmation = false;
         }
         if (!g_unload_game_confirmation) {
-            if (ImGui::Button("В БИБЛИОТЕКУ", ImVec2(-1.0f, 44.0f))) {
+            if (ImGui::Button("В БИБЛИОТЕКУ", ImVec2(-1.0f, 42.0f))) {
                 g_reset_confirmation = false;
+                g_load_state_confirmation = false;
                 g_unload_game_confirmation = true;
             }
         } else {
@@ -1694,6 +1734,7 @@ static void draw_game()
                 gx_libretro_host_unload_game(&g_host);
                 g_settings_page = false;
                 g_reset_confirmation = false;
+                g_load_state_confirmation = false;
                 g_unload_game_confirmation = false;
             }
             ImGui::SameLine(0.0f, 10.0f);
