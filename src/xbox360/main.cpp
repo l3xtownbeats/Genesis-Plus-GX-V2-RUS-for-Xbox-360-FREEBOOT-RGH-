@@ -873,12 +873,15 @@ static void process_launcher_input()
 
     if (g_settings_page) {
         handle_settings_input(physical, pressed);
-    } else {
-        if ((pressed & INPUT_GAMEPAD_LEFT_SHOULDER) != 0U)
-            cycle_launcher_tab(-1);
-        if ((pressed & INPUT_GAMEPAD_RIGHT_SHOULDER) != 0U)
-            cycle_launcher_tab(1);
+    }
 
+    /* Shoulder buttons switch sections even while the Settings page is open. */
+    if ((pressed & INPUT_GAMEPAD_LEFT_SHOULDER) != 0U)
+        cycle_launcher_tab(-1);
+    if ((pressed & INPUT_GAMEPAD_RIGHT_SHOULDER) != 0U)
+        cycle_launcher_tab(1);
+
+    if (!g_settings_page) {
         /* Left stick / D-pad drive precise ImGui focus navigation.
          * Right stick supplies accelerated list movement and category switching. */
         if (!g_authors_page && !g_achievements_page) {
@@ -953,8 +956,8 @@ static void process_launcher_input()
                 g_achievements_page = false;
             } else if (g_exit_confirmation) {
                 g_exit_confirmation = false;
-            } else if (g_rom_search[0] != '\'0') {
-                g_rom_search[0] = '\'0';
+            } else if (g_rom_search[0] != '\0') {
+                g_rom_search[0] = '\0';
                 (void)gx_launcher_model_set_search(&g_library, g_rom_search);
             } else if (g_library.filter != GX_LAUNCHER_FILTER_ALL) {
                 (void)gx_launcher_model_set_filter(
