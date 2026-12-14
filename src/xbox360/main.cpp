@@ -98,6 +98,7 @@ static char g_cover_cached_rom[GX_ROM_PATH_MAX] = {};
 
 static bool g_exit_confirmation = false;
 static bool g_reset_confirmation = false;
+static bool g_unload_game_confirmation = false;
 static unsigned g_width = kDisplayWidth;
 static unsigned g_height = kDisplayHeight;
 static uint16_t g_previous_buttons = 0U;
@@ -1462,9 +1463,26 @@ static void draw_game()
             if (ImGui::Button("ОТМЕНА", ImVec2(confirm_width, 44.0f)))
                 g_reset_confirmation = false;
         }
-        if (ImGui::Button("В БИБЛИОТЕКУ", ImVec2(-1.0f, 48.0f))) {
-            gx_libretro_host_unload_game(&g_host);
-            g_settings_page = false;
+        if (!g_unload_game_confirmation) {
+            if (ImGui::Button("В БИБЛИОТЕКУ", ImVec2(-1.0f, 48.0f)))
+                g_unload_game_confirmation = true;
+        } else {
+            ImGui::TextWrapped(
+                "Выйти из текущей игры и вернуться в библиотеку? "
+                "Неподтверждённый игровой прогресс может быть потерян.");
+            const float confirm_width =
+                (ImGui::GetContentRegionAvail().x - 10.0f) * 0.5f;
+            if (ImGui::Button("ВЫЙТИ", ImVec2(confirm_width, 44.0f))) {
+                (void)save_settings(false);
+                (void)save_launcher_state();
+                gx_libretro_host_unload_game(&g_host);
+                g_settings_page = false;
+                g_reset_confirmation = false;
+                g_unload_game_confirmation = false;
+            }
+            ImGui::SameLine(0.0f, 10.0f);
+            if (ImGui::Button("ОСТАТЬСЯ", ImVec2(confirm_width, 44.0f)))
+                g_unload_game_confirmation = false;
         }
         ImGui::TextDisabled("D-PAD / СТИКИ — ВЫБОР     A — ПОДТВЕРДИТЬ");
         ImGui::End();
