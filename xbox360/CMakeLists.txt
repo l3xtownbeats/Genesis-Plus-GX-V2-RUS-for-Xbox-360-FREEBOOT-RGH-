@@ -46,6 +46,7 @@ add_executable(genesis_pro
     ../src/platform/xbox360/main.cpp
     ../src/core/genesis_plus_gx_static.cpp
     ../src/core/genesis_plus_gx_host.cpp
+    ../src/core/core_options.c
     ../src/platform/xbox360/background_dds.cpp
     ../src/menu/library_menu.c
     ../src/menu/library_menu_imgui.cpp
@@ -60,9 +61,7 @@ target_include_directories(genesis_pro PRIVATE
 target_link_libraries(genesis_pro PRIVATE genesis_pro_imgui genesis_plus_gx_core)
 target_compile_options(genesis_pro PRIVATE -Wall -Wextra)
 
-# Only compile shaders that fit the Xenos pixel-register budget.
-# Heavy CRT-Royale / Mega Bezel source files stay experimental until
-# optimized and measured below the hardware's 64-register limit.
+# Only compile shader source files which are known to fit Xenos's limits.
 xsdk_add_shaders(genesis_pro
     shaders/fullscreen.vert
     shaders/crt_light_single.frag
@@ -71,8 +70,6 @@ xsdk_add_shaders(genesis_pro
 
 xsdk_add_xex(genesis_pro TITLE_ID 0x4750524F NAME "GENESIS PRO" VERSION 0.1.0.0)
 
-# Copy runtime assets beside the generated XEX. Optional files are
-# not required while the frontend uses its fallback background.
 set(GENESIS_PRO_ASSET_SOURCE "${CMAKE_CURRENT_LIST_DIR}/../assets")
 add_custom_command(TARGET genesis_pro POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory

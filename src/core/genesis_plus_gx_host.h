@@ -2,8 +2,10 @@
 #define GX_GENESIS_PLUS_GX_HOST_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include "xsdk/texture.h"
+#include "core/core_options.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,6 +19,14 @@ void gx_gpgx_run_frame(void);
 void gx_gpgx_reset(void);
 void gx_gpgx_set_input(uint16_t buttons, uint8_t left_trigger,
                        uint8_t right_trigger);
+void gx_gpgx_set_input_port(unsigned port, uint16_t buttons,
+                            uint8_t left_trigger, uint8_t right_trigger);
+void gx_gpgx_set_audio_mix(unsigned volume_percent, bool muted);
+size_t gx_gpgx_core_option_count(void);
+const gx_core_option *gx_gpgx_core_option_at(size_t index);
+bool gx_gpgx_core_option_select(size_t option_index, size_t value_index);
+bool gx_gpgx_core_option_set(const char *key, const char *value);
+uint32_t gx_gpgx_core_options_revision(void);
 bool gx_gpgx_is_active(void);
 const XsdkTexture *gx_gpgx_video_texture(void);
 uint32_t gx_gpgx_video_width(void);
