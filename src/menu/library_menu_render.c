@@ -11,9 +11,6 @@ static const gx_menu_color C_PANEL = { 0.018f, 0.055f, 0.145f, 0.86f };
 static const gx_menu_color C_PANEL_DARK = { 0.010f, 0.025f, 0.075f, 0.92f };
 static const gx_menu_color C_CYAN = { 0.05f, 0.68f, 1.00f, 0.96f };
 static const gx_menu_color C_CYAN_DIM = { 0.08f, 0.36f, 0.68f, 0.70f };
-static const gx_menu_color C_WHITE = { 0.91f, 0.94f, 1.00f, 1.00f };
-static const gx_menu_color C_MUTED = { 0.62f, 0.71f, 0.88f, 0.92f };
-static const gx_menu_color C_GOLD = { 1.00f, 0.61f, 0.06f, 1.00f };
 
 static gx_menu_rect gx_rect(float x, float y, float w, float h)
 {
@@ -109,7 +106,7 @@ static void gx_draw_game_list(const gx_library_menu *menu,
             layout->library_list.y + (float)row * row_h,
             layout->library_list.width, row_h * 0.88f);
         gx_menu_rect marker = gx_inner(&row_rect, 7.0f, 0.0f,
-                                       row_rect.width - 8.0f, 0.0f);
+                                       row_rect.width * 0.82f, 0.0f);
         char label[256];
         if (game == NULL)
             continue;
