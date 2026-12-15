@@ -301,3 +301,14 @@ The Genesis Plus GX Xenon archive compiled successfully, but the first XEX link 
 - The XEX workflow applies the patch immediately before building the pinned core.
 
 **Status:** source/build correction committed; next CI must prove all helpers compile and the final XEX links. Core runtime callbacks and actual ROM execution remain separate tasks.
+
+
+## 23. Xenon VFS platform define — 15 December 2026
+
+The first static IO helper build stopped because upstream `memmap.h` included `sys/mman.h`, which is not provided by the XSDK/newlib Xenon toolchain. The same upstream header already contains an explicit no-mman branch for `_XBOX`; the Xenon make target defined `__LIBXENON__` but not `_XBOX`.
+
+- Added the upstream Xbox platform define `-D_XBOX` to the Xenon core build flags.
+- This selects the existing `No mman available` branch and disables the optional mmap fast path; normal file IO still uses the upstream VFS/filestream sources.
+- No emulation source files were modified.
+
+**Status:** platform flag correction committed; the next XEX CI must verify helper compilation, archive creation and final link.

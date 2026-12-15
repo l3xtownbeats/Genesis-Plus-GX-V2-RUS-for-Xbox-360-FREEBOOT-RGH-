@@ -291,3 +291,12 @@
 - [ ] Confirm helper source compilation under PowerPC XSDK.
 - [ ] Confirm final XEX link succeeds with no unresolved symbols.
 - [ ] Implement actual Libretro callback host and ROM lifecycle.
+
+
+## 23. Xenon VFS compile compatibility
+
+- [x] Trace `sys/mman.h` failure to upstream memmap platform detection.
+- [x] Use existing upstream `_XBOX` no-mman branch for Xenon build.
+- [ ] Confirm VFS/filestream helper compilation completes under XSDK.
+- [ ] Confirm XEX link resolves all libretro-common IO symbols.
+- [ ] Confirm file loading and SRAM/state persistence on actual hardware.
