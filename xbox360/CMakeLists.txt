@@ -35,6 +35,16 @@ add_executable(genesis_pro
 target_include_directories(genesis_pro PRIVATE ../src "${GENESIS_PRO_IMGUI_DIR}" "${GENESIS_PRO_IMGUI_DIR}/backends")
 target_link_libraries(genesis_pro PRIVATE genesis_pro_imgui)
 target_compile_options(genesis_pro PRIVATE -Wall -Wextra)
+
+# Compile every console shader through glslang -> SPIR-V -> xost -> Xenos microcode.
+xsdk_add_shaders(genesis_pro
+    shaders/fullscreen.vert
+    shaders/crt_royale_single.frag
+    shaders/bilinear_pre.frag
+    shaders/mbezel_pre.frag
+    shaders/mbezel_final.frag
+)
+
 xsdk_add_xex(genesis_pro TITLE_ID 0x4750524F NAME "GENESIS PRO" VERSION 0.1.0.0)
 
 # Copy runtime assets beside the generated XEX. Optional files are
