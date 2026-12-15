@@ -290,11 +290,13 @@ bool gx_rom_library_scan(gx_rom_library *library,
     }
 
     if (!gx_scan_directory(library, root, 0U, true)) {
+        gx_rom_library_destroy(library);
         gx_set_error(error, error_capacity, "ROM scan stopped: allocation or entry limit");
         return false;
     }
 
-    qsort(library->games, library->game_count, sizeof(gx_library_game), gx_compare_games);
+    if (library->game_count > 1U)
+        qsort(library->games, library->game_count, sizeof(gx_library_game), gx_compare_games);
     gx_set_error(error, error_capacity, "");
     return true;
 }

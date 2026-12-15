@@ -4,9 +4,9 @@
 #include "imgui.h"
 #include "imgui_impl_xsdk.h"
 
-#include "library_menu_imgui.hpp"
-#include "library_menu.h"
-#include "rom_scanner.h"
+#include "menu/library_menu_imgui.hpp"
+#include "menu/library_menu.h"
+#include "library/rom_scanner.h"
 #include "platform/xbox360/background_dds.hpp"
 
 #include "xsdk/gpu.h"

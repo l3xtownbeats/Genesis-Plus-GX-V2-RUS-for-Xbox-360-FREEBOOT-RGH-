@@ -207,7 +207,7 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     ImGui::TextColored(CYAN, "СЕЙЧАС ВЫБРАНО");
     set_cursor(layout.selected_game_cover, 10.0f, 10.0f);
     if (selected_game != nullptr) {
-        ImGui::TextColored(CYAN, "%s", RomLibrary::system_label(selected_game->system));
+        ImGui::TextColored(CYAN, "%s", gx_library_system_label(selected_game->system));
         ImGui::TextDisabled("ПРЕВЬЮ ИГРЫ");
     } else {
         ImGui::TextDisabled("ОБЛОЖКА НЕ ВЫБРАНА");
