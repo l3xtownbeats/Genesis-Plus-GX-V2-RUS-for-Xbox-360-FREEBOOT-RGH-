@@ -63,6 +63,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk.cmake" \
             -DXSDK_TOOLCHAIN="$HOME/xsdk-gcc" \
             -DGENESIS_PRO_IMGUI_DIR="$HOME/imgui-xenon" \
+            -DXSDK_GLSLANG="$(command -v glslangValidator)" \\
             -DCMAKE_BUILD_TYPE=Release 2>&1 | tee "$RUNNER_TEMP/configure.log"
       - name: Link and package XEX
         run: |
