@@ -35,9 +35,10 @@ class PrepareBackgroundTests(unittest.TestCase):
             self.assertEqual(struct.unpack_from("<I", data, 12)[0], 8)
             self.assertEqual(struct.unpack_from("<I", data, 16)[0], 16)
             self.assertEqual(data[84:88], b"DXT1")
-            self.assertEqual(len(data), 128 + 2 * 2 * 8)
+            self.assertEqual(len(data), 128 + ((16 + 3) // 4) * ((8 + 3) // 4) * 8)
             self.assertEqual(file_size, len(data))
-            self.assertEqual(Image.open(preview).size, (16, 8))
+            with Image.open(preview) as preview_image:
+                self.assertEqual(preview_image.size, (16, 8))
 
     def test_rejects_invalid_dimensions(self):
         with tempfile.TemporaryDirectory() as temp:
