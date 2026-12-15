@@ -1,5 +1,6 @@
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 
 #include "imgui.h"
 #include "imgui_impl_xsdk.h"
