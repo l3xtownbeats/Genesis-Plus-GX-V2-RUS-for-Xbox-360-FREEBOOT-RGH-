@@ -1,0 +1,99 @@
+name: GENESIS PRO Xbox 360 XEX build
+
+on:
+  push:
+    branches:
+      - feature/genesis-pro-roadmap-20261215
+    paths:
+      - "src/**"
+      - "xbox360/**"
+      - "assets/**"
+      - ".github/workflows/genesis-pro-xbox360-build.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "xbox360/**"
+      - "assets/**"
+      - ".github/workflows/genesis-pro-xbox360-build.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  xex-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout GENESIS PRO
+        uses: actions/checkout@v4
+      - name: Install xsdk build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git
+      - name: Checkout xsdk
+        run: git clone --depth 1 https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
+      - name: Checkout imgui-xenon
+        run: git clone --depth 1 --branch xenon https://github.com/xenosworks/imgui-xenon.git "$HOME/imgui-xenon"
+      - name: Cache PowerPC XSDK toolchain
+        id: toolchain-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/xsdk-gcc
+          key: xsdk-gcc-15.3-newlib-4.6-${{ runner.os }}
+      - name: Build PowerPC XSDK toolchain
+        run: |
+          set -o pipefail
+          if [ ! -x "$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-gcc" ]; then
+            PREFIX="$HOME/xsdk-gcc" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS="$(nproc)" "$HOME/xsdk/tools/toolchain/build.sh" 2>&1 | tee "$RUNNER_TEMP/toolchain.log"
+          else
+            echo "Restored cached powerpc-xsdk-elf toolchain"
+          fi
+      - name: Build xsdk runtime and shader compiler
+        run: |
+          set -o pipefail
+          make -C "$HOME/xsdk" -j"$(nproc)" 2>&1 | tee "$RUNNER_TEMP/xsdk.log"
+      - name: Configure GENESIS PRO XEX
+        run: |
+          set -o pipefail
+          cmake -S xbox360 -B build/xbox360 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk.cmake" \
+            -DXSDK_TOOLCHAIN="$HOME/xsdk-gcc" \
+            -DGENESIS_PRO_IMGUI_DIR="$HOME/imgui-xenon" \
+            -DCMAKE_BUILD_TYPE=Release 2>&1 | tee "$RUNNER_TEMP/configure.log"
+      - name: Link and package XEX
+        run: |
+          set -o pipefail
+          cmake --build build/xbox360 --parallel 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Verify XEX artifact
+        run: |
+          test -s build/xbox360/genesis_pro.xex
+          ls -lh build/xbox360/genesis_pro.xex
+      - name: Upload GENESIS PRO XEX
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-pro-xbox360-xex
+          path: build/xbox360/genesis_pro.xex
+          if-no-files-found: error
+          retention-days: 30
+      - name: Persist XEX build diagnostics on failure
+        if: failure()
+        run: |
+          {
+            echo "# GENESIS PRO XEX build diagnostics"
+            echo
+            echo "Run: ${GITHUB_RUN_ID}"
+            echo "Commit: ${GITHUB_SHA}"
+            echo
+            for f in "$RUNNER_TEMP/toolchain.log" "$RUNNER_TEMP/xsdk.log" "$RUNNER_TEMP/configure.log" "$RUNNER_TEMP/build.log"; do
+              if [ -f "$f" ]; then
+                echo "## $f"
+                tail -n 160 "$f"
+                echo
+              fi
+            done
+          } > GENESIS_PRO_XEX_BUILD_REPORT.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add GENESIS_PRO_XEX_BUILD_REPORT.md
+          git commit -m "Record GENESIS PRO XEX build diagnostics" || exit 0
+          git push origin "HEAD:${GITHUB_REF_NAME}"
