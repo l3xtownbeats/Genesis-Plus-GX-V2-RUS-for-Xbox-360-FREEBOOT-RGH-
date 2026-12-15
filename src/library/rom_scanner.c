@@ -159,6 +159,7 @@ static bool gx_append_game(gx_rom_library *library,
     gx_library_game *grown;
     gx_library_game game;
     char crc_text[9];
+    char cover_path[GX_ROM_PATH_BYTES];
     bool crc_ok;
     uint32_t crc;
 
@@ -169,15 +170,20 @@ static bool gx_append_game(gx_rom_library *library,
     game.title = gx_make_title(filename);
     game.rom_path = gx_duplicate(path);
     crc = gx_crc32_file(path, &crc_ok);
-    if (crc_ok)
+    if (crc_ok) {
         snprintf(crc_text, sizeof(crc_text), "%08X", (unsigned)crc);
-    else
+        snprintf(cover_path, sizeof(cover_path), "game:/covers/%s.dds", crc_text);
+    } else {
         snprintf(crc_text, sizeof(crc_text), "UNKNOWN");
+        cover_path[0] = '\0';
+    }
     game.crc32 = gx_duplicate(crc_text);
+    game.cover_path = cover_path[0] != '\0' ? gx_duplicate(cover_path) : NULL;
 
     if (game.title == NULL || game.rom_path == NULL || game.crc32 == NULL) {
         free((void *)game.title);
         free((void *)game.rom_path);
+        free((void *)game.cover_path);
         free((void *)game.crc32);
         return false;
     }
@@ -196,6 +202,7 @@ static bool gx_append_game(gx_rom_library *library,
         if (grown == NULL) {
             free((void *)game.title);
             free((void *)game.rom_path);
+            free((void *)game.cover_path);
             free((void *)game.crc32);
             return false;
         }
