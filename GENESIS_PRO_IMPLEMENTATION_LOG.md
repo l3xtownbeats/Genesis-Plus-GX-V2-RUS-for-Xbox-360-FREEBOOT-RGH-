@@ -280,3 +280,11 @@ The downloaded local ZIP and extracted XEX are delivery copies of this artifact,
 **Лицензионное ограничение:** основная лицензия Genesis Plus GX запрещает продажу и использование в коммерческом продукте/деятельности. Сборка с этим ядром предназначена только для некоммерческого использования; при распространении изменённой сборки требуется сохранять полный исходный код и notices.
 
 **Статус на момент записи:** submodule/build/link integration подготовлены. До успешного CI это ещё не считается подтверждённой статической линковкой. ROM lifecycle, environment/video/audio/input callbacks, SRAM/save states и тест консоли остаются открытыми.
+
+
+## 21. Core build command correction — 15 December 2026
+
+- XEX run `49608275141` confirmed the pinned Genesis Plus GX submodule checkout and XSDK build succeeded.
+- The core build step stopped before compiler invocation because line continuations in the workflow contained two literal backslashes. Bash consumed them as an escaped backslash and Make received `\\` as an extra target (`No rule to make target \\\\`).
+- Corrected the Makefile command to use one shell continuation backslash per line. No upstream source files or compiler flags have been changed.
+- Next CI run will verify actual Xenon core compilation and static link. The static core is not yet marked built.

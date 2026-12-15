@@ -270,3 +270,11 @@
 - [ ] Провести тест запуска ROM на настоящей Xbox 360 FREEBOOT/RGH и измерить скорость/стабильность.
 
 **Лицензия:** upstream Genesis Plus GX запрещает продажу и коммерческое использование. Не публиковать коммерческую сборку с этим ядром.
+
+
+## 21. Fix Genesis Plus GX build command
+
+- [x] Fix doubled shell continuation backslashes in the static core Make invocation.
+- [ ] Confirm the compiler starts and builds `genesis_plus_gx_libretro_xenon360.a`.
+- [ ] Resolve any actual source/compiler errors if reported.
+- [ ] Confirm core archive is linked into `genesis_pro.xex` and packaged with the pinned source tree.

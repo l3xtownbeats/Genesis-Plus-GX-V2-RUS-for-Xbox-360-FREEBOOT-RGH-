@@ -65,12 +65,12 @@ jobs:
           EXPECTED="51348f65738b0c75f4b8b4488fbc67645e3769af"
           ACTUAL="$(git -C "$CORE" rev-parse HEAD)"
           test "$ACTUAL" = "$EXPECTED"
-          make -C "$CORE" -f Makefile.libretro -j"$(nproc)" \\
-            platform=xenon \\
-            CC="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-gcc" \\
-            CXX="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-g++" \\
-            AR="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-ar" \\
-            HAVE_CHD=0 HAVE_CDROM=0 HAVE_SYS_PARAM=0 \\
+          make -C "$CORE" -f Makefile.libretro -j"$(nproc)" \
+            platform=xenon \
+            CC="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-gcc" \
+            CXX="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-g++" \
+            AR="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-ar" \
+            HAVE_CHD=0 HAVE_CDROM=0 HAVE_SYS_PARAM=0 \
             FLAGS="-mcpu=cell" 2>&1 | tee "$RUNNER_TEMP/genesis-core.log"
           test -s "$CORE/genesis_plus_gx_libretro_xenon360.a"
           ls -lh "$CORE/genesis_plus_gx_libretro_xenon360.a"
@@ -87,8 +87,8 @@ jobs:
             -DXSDK_TOOLCHAIN="$HOME/xsdk-gcc" \
             -DGENESIS_PRO_IMGUI_DIR="$HOME/imgui-xenon" \
             -DXSDK_GLSLANG="$(command -v glslangValidator)" \
-            -DGENESIS_PLUS_GX_SOURCE_DIR="$GITHUB_WORKSPACE/third_party/Genesis-Plus-GX" \\
-            -DGENESIS_PLUS_GX_CORE_LIB="$GITHUB_WORKSPACE/third_party/Genesis-Plus-GX/genesis_plus_gx_libretro_xenon360.a" \\
+            -DGENESIS_PLUS_GX_SOURCE_DIR="$GITHUB_WORKSPACE/third_party/Genesis-Plus-GX" \
+            -DGENESIS_PLUS_GX_CORE_LIB="$GITHUB_WORKSPACE/third_party/Genesis-Plus-GX/genesis_plus_gx_libretro_xenon360.a" \
             -DCMAKE_BUILD_TYPE=Release 2>&1 | tee "$RUNNER_TEMP/configure.log"
       - name: Link and package XEX
         run: |
