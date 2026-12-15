@@ -22,6 +22,9 @@ void gx_gpgx_set_input(uint16_t buttons, uint8_t left_trigger,
 void gx_gpgx_set_input_port(unsigned port, uint16_t buttons,
                             uint8_t left_trigger, uint8_t right_trigger);
 void gx_gpgx_set_audio_mix(unsigned volume_percent, bool muted);
+bool gx_gpgx_set_button_mapping(unsigned port, unsigned retro_button,
+                                uint16_t physical_button_mask);
+uint16_t gx_gpgx_get_button_mapping(unsigned port, unsigned retro_button);
 size_t gx_gpgx_core_option_count(void);
 const gx_core_option *gx_gpgx_core_option_at(size_t index);
 bool gx_gpgx_core_option_select(size_t option_index, size_t value_index);

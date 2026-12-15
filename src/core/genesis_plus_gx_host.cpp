@@ -35,6 +35,7 @@ struct CoreState {
     float aspect = 4.0f / 3.0f;
     float fps = 60.0f;
     uint16_t joypad[2] = {};
+    uint16_t button_map[2][16] = {};
     uint8_t left_trigger[2] = {};
     uint8_t right_trigger[2] = {};
     unsigned audio_volume_percent = 100U;
@@ -247,31 +248,30 @@ int16_t RETRO_CALLCONV input_state_callback(unsigned port, unsigned device,
         (device & RETRO_DEVICE_MASK) != RETRO_DEVICE_JOYPAD)
         return 0;
 
-    const uint16_t buttons = g.joypad[port];
-    if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
-        return static_cast<int16_t>(buttons);
-
-    switch (id) {
-    case RETRO_DEVICE_ID_JOYPAD_B:      return (buttons & INPUT_GAMEPAD_B) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_Y:      return (buttons & INPUT_GAMEPAD_Y) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_SELECT: return (buttons & INPUT_GAMEPAD_BACK) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_START:  return (buttons & INPUT_GAMEPAD_START) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_UP:     return (buttons & INPUT_GAMEPAD_DPAD_UP) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_DOWN:   return (buttons & INPUT_GAMEPAD_DPAD_DOWN) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_LEFT:   return (buttons & INPUT_GAMEPAD_DPAD_LEFT) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_RIGHT:  return (buttons & INPUT_GAMEPAD_DPAD_RIGHT) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_A:      return (buttons & INPUT_GAMEPAD_A) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_X:      return (buttons & INPUT_GAMEPAD_X) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_L:      return (buttons & INPUT_GAMEPAD_LEFT_SHOULDER) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_R:      return (buttons & INPUT_GAMEPAD_RIGHT_SHOULDER) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_L2:     return g.left_trigger[port] > 32U;
-    case RETRO_DEVICE_ID_JOYPAD_R2:     return g.right_trigger[port] > 32U;
-    case RETRO_DEVICE_ID_JOYPAD_L3:    return (buttons & INPUT_GAMEPAD_LEFT_THUMB) != 0U;
-    case RETRO_DEVICE_ID_JOYPAD_R3:    return (buttons & INPUT_GAMEPAD_RIGHT_THUMB) != 0U;
-    default: return 0;
+    if (id == RETRO_DEVICE_ID_JOYPAD_MASK) {
+        uint16_t mask = 0U;
+        for (unsigned button = 0U; button <= RETRO_DEVICE_ID_JOYPAD_R3; ++button) {
+            bool pressed = false;
+            if (button == RETRO_DEVICE_ID_JOYPAD_L2)
+                pressed = g.left_trigger[port] > 32U;
+            else if (button == RETRO_DEVICE_ID_JOYPAD_R2)
+                pressed = g.right_trigger[port] > 32U;
+            else
+                pressed = (g.joypad[port] & g.button_map[port][button]) != 0U;
+            if (pressed)
+                mask |= static_cast<uint16_t>(1U << button);
+        }
+        return static_cast<int16_t>(mask);
     }
-}
 
+    if (id > RETRO_DEVICE_ID_JOYPAD_R3)
+        return 0;
+    if (id == RETRO_DEVICE_ID_JOYPAD_L2)
+        return g.left_trigger[port] > 32U;
+    if (id == RETRO_DEVICE_ID_JOYPAD_R2)
+        return g.right_trigger[port] > 32U;
+    return (g.joypad[port] & g.button_map[port][id]) != 0U;
+}
 void RETRO_CALLCONV video_refresh_callback(const void *data, unsigned width,
                                             unsigned height, size_t pitch)
 {
@@ -415,8 +415,23 @@ bool gx_gpgx_initialize(void)
     retro_set_input_state(input_state_callback);
     gx_core_options_reset(&g.options);
     retro_init();
-    retro_set_controller_port_device(0U, RETRO_DEVICE_JOYPAD);
-    retro_set_controller_port_device(1U, RETRO_DEVICE_JOYPAD);
+    for (unsigned port = 0U; port < 2U; ++port) {
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_B] = INPUT_GAMEPAD_B;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_Y] = INPUT_GAMEPAD_Y;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_SELECT] = INPUT_GAMEPAD_BACK;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_START] = INPUT_GAMEPAD_START;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_UP] = INPUT_GAMEPAD_DPAD_UP;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_DOWN] = INPUT_GAMEPAD_DPAD_DOWN;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_LEFT] = INPUT_GAMEPAD_DPAD_LEFT;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_RIGHT] = INPUT_GAMEPAD_DPAD_RIGHT;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_A] = INPUT_GAMEPAD_A;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_X] = INPUT_GAMEPAD_X;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_L] = INPUT_GAMEPAD_LEFT_SHOULDER;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_R] = INPUT_GAMEPAD_RIGHT_SHOULDER;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_L3] = INPUT_GAMEPAD_LEFT_THUMB;
+        g.button_map[port][RETRO_DEVICE_ID_JOYPAD_R3] = INPUT_GAMEPAD_RIGHT_THUMB;
+        retro_set_controller_port_device(port, RETRO_DEVICE_JOYPAD);
+    }
     g.initialized = true;
     xsdk_log_write("GENESIS CORE: initialized, libretro API %u, %u options",
                    retro_api_version(),
@@ -558,6 +573,24 @@ bool gx_gpgx_core_option_set(const char *key, const char *value)
 uint32_t gx_gpgx_core_options_revision(void)
 {
     return gx_core_options_revision(&g.options);
+}
+
+bool gx_gpgx_set_button_mapping(unsigned port, unsigned retro_button,
+                                    uint16_t physical_button_mask)
+{
+    if (port >= 2U || retro_button > RETRO_DEVICE_ID_JOYPAD_R3 ||
+        retro_button == RETRO_DEVICE_ID_JOYPAD_L2 ||
+        retro_button == RETRO_DEVICE_ID_JOYPAD_R2)
+        return false;
+    g.button_map[port][retro_button] = physical_button_mask;
+    return true;
+}
+
+uint16_t gx_gpgx_get_button_mapping(unsigned port, unsigned retro_button)
+{
+    if (port >= 2U || retro_button > RETRO_DEVICE_ID_JOYPAD_R3)
+        return 0U;
+    return g.button_map[port][retro_button];
 }
 
 bool gx_gpgx_is_active(void) { return g.loaded; }
