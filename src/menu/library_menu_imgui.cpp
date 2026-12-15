@@ -334,8 +334,9 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     ImGui::Combo("Регион", &settings->region, regions, 3);
     ImGui::TextDisabled("ПАРАМЕТРЫ CORE / GPU ПРИМЕНЯЮТСЯ ПОСЛЕ ИНТЕГРАЦИИ ЯДРА.");
 
-    if (status_text != nullptr && status_text[0] != '\0')
-        ImGui::TextWrapped("%s", status_text);
+    /* Status details belong in diagnostics; the approved layout keeps
+       this card free of debug prose and reserves the bottom strip for input hints. */
+    (void)status_text;
 
     const float hint_cy = layout.controller_hints.y + layout.controller_hints.height * 0.5f;
     float hint_x = layout.controller_hints.x + 24.0f;
