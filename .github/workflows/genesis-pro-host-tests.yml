@@ -35,3 +35,5 @@ jobs:
         run: python -m unittest discover -s tests -p "test_prepare_background.py" -v
       - name: Test transparent UI PNG asset generator
         run: python -m unittest discover -s tests -p "test_generate_ui_assets.py" -v
+      - name: Test standalone static core IO patch
+        run: python -m unittest discover -s tests -p "test_patch_genesis_plus_gx_static_io.py" -v

@@ -278,3 +278,16 @@
 - [ ] Confirm the compiler starts and builds `genesis_plus_gx_libretro_xenon360.a`.
 - [ ] Resolve any actual source/compiler errors if reported.
 - [ ] Confirm core archive is linked into `genesis_pro.xex` and packaged with the pinned source tree.
+
+
+## 22. Static core frontend IO support
+
+- [x] Identify unresolved file/VFS/path symbols from actual XEX linker output.
+- [x] Confirm upstream Xenon static target excludes libretro-common host IO helpers.
+- [x] Add idempotent patch for upstream Makefile.common that re-enables official helper sources.
+- [x] Preserve nested UWP and CD-ROM conditional sections.
+- [x] Add host regression test for patch behavior and idempotence.
+- [x] Add patch invocation to the pinned-core build workflow.
+- [ ] Confirm helper source compilation under PowerPC XSDK.
+- [ ] Confirm final XEX link succeeds with no unresolved symbols.
+- [ ] Implement actual Libretro callback host and ROM lifecycle.

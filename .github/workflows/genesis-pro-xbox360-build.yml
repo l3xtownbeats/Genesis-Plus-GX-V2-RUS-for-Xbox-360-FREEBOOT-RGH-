@@ -65,6 +65,8 @@ jobs:
           EXPECTED="51348f65738b0c75f4b8b4488fbc67645e3769af"
           ACTUAL="$(git -C "$CORE" rev-parse HEAD)"
           test "$ACTUAL" = "$EXPECTED"
+          python3 tools/patch_genesis_plus_gx_static_io.py "$CORE"
+          grep -q "GENESIS_PRO_STATIC_IO_PATCH" "$CORE/libretro/Makefile.common"
           make -C "$CORE" -f Makefile.libretro -j"$(nproc)" \
             platform=xenon \
             CC="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-gcc" \

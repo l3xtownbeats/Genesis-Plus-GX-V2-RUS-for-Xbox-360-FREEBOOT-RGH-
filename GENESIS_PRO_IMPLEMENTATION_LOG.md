@@ -288,3 +288,16 @@ The downloaded local ZIP and extracted XEX are delivery copies of this artifact,
 - The core build step stopped before compiler invocation because line continuations in the workflow contained two literal backslashes. Bash consumed them as an escaped backslash and Make received `\\` as an extra target (`No rule to make target \\\\`).
 - Corrected the Makefile command to use one shell continuation backslash per line. No upstream source files or compiler flags have been changed.
 - Next CI run will verify actual Xenon core compilation and static link. The static core is not yet marked built.
+
+
+## 22. Standalone static core IO dependency fix — 15 December 2026
+
+The Genesis Plus GX Xenon archive compiled successfully, but the first XEX link exposed unresolved libretro-common frontend services (`filestream_*`, `rf*`, `fill_pathname_join`, `strlcpy/strlcat`). Upstream's `STATIC_LINKING=1` branch intentionally excludes these implementations because a normal libretro host provides them.
+
+- Added a reproducible, idempotent patch script for the pinned upstream `libretro/Makefile.common`.
+- It removes only the outer `STATIC_LINKING` source exclusion and retains the nested UWP/CD-ROM guards.
+- It therefore compiles the upstream file stream, VFS, path and compatibility helpers into the static Xenon archive; no empty symbol stubs are added.
+- Host regression test verifies that nested guards remain and applying the patch twice is safe.
+- The XEX workflow applies the patch immediately before building the pinned core.
+
+**Status:** source/build correction committed; next CI must prove all helpers compile and the final XEX links. Core runtime callbacks and actual ROM execution remain separate tasks.
