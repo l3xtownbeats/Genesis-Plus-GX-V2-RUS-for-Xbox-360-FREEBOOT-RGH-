@@ -178,3 +178,33 @@ PNG проверен в текущем рабочем сеансе и испол
 ### Сборка
 
 На момент записи XEX workflow run `49597700208` всё ещё выполняет шаг Build PowerPC XSDK toolchain. Runtime build, XEX link/package, artifact verification и upload ещё не завершены. Кодовые файлы меню не меняются в ходе этого workflow.
+
+
+## 17. GENESIS PRO modular UI PNG asset pack — 15 December 2026
+
+Created a separate, transparent PNG asset kit to support the approved interactive menu design.
+
+### Generated assets
+
+- 37 PNG files in total, including the approved screenshot reference copy.
+- 36 modular transparent RGBA UI elements:
+  - glass panel variants, cover frame, bottom hints bar, selected-row glow/frame, active and idle category tabs;
+  - Xbox face-button badges A/B/X/Y and controller keycaps LS/RS/LB/RB/L3/R3/START/BACK;
+  - cyan line icons: folder, search, favorite, save, settings, filter, disc, controller, play, info, region and back;
+  - status lamps: ready, warning, unknown and error.
+- Artwork rendered with 3× supersampling and Lanczos downsampling.
+- Panel assets are intended for nine-slice/proportional scaling; labels and ROM metadata remain dynamic text, not baked into images.
+- Full approved mockup is included in `reference/menu_mockup_approved.png` strictly for visual comparison, not as the live background texture.
+
+### Local deliverables
+
+- Archive: `GENESIS_PRO_UI_ASSET_PACK.zip` (2,322,315 bytes).
+- Preview: `GENESIS_PRO_UI_ASSET_PREVIEW.jpg`.
+- Asset root: `GENESIS_PRO_UI_ASSET_PACK/`.
+- Includes README and SHA-256 manifest for every PNG.
+
+### Integration status
+
+The kit is created and visually inspected in the working session. It has **not yet been imported into the Git repository** or wired into the ImGui/Xenos runtime. Before runtime use, copy the modular PNGs to `assets/ui/` (reference remains under `assets/reference/`) and add/verify texture loading, alpha blending, lifetime management and path packaging in the XEX build. Host-side generation is not proof of Xenos texture compatibility or target performance.
+
+No changes were made to the original Genesis Plus GX V2 runtime package. The active XEX workflow was left untouched.
