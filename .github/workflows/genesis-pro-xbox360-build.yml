@@ -40,6 +40,8 @@ jobs:
         run: git clone --depth 1 --recurse-submodules https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
       - name: Checkout imgui-xenon
         run: git clone --depth 1 --branch xenon https://github.com/xenosworks/imgui-xenon.git "$HOME/imgui-xenon"
+      - name: Patch XSDK sampler selection callbacks
+        run: python3 tools/patch_imgui_xsdk_sampler.py "$HOME/imgui-xenon"
       - name: Cache PowerPC XSDK toolchain
         id: toolchain-cache
         uses: actions/cache@v4

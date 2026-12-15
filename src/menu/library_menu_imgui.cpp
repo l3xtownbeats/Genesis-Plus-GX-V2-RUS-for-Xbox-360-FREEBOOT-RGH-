@@ -5,6 +5,7 @@
 #include <cstdio>
 
 #include "imgui.h"
+#include "core/genesis_plus_gx_host.h"
 
 namespace gx_imgui {
 namespace {
@@ -109,6 +110,32 @@ void draw_category(gx_library_menu* menu, gx_library_filter filter,
         gx_library_menu_set_filter(menu, filter);
     if (selected)
         ImGui::PopStyleColor();
+}
+
+bool draw_core_option_combo(const char* label, const char* key)
+{
+    for (size_t i = 0; i < gx_gpgx_core_option_count(); ++i) {
+        const gx_core_option* option = gx_gpgx_core_option_at(i);
+        if (option == nullptr || std::strcmp(option->key, key) != 0 ||
+            option->value_count == 0U ||
+            option->selected_index >= option->value_count)
+            continue;
+
+        bool changed = false;
+        if (ImGui::BeginCombo(label, option->values[option->selected_index])) {
+            for (size_t value = 0; value < option->value_count; ++value) {
+                const bool selected = value == option->selected_index;
+                if (ImGui::Selectable(option->values[value], selected))
+                    changed = gx_gpgx_core_option_select(i, value);
+                if (selected)
+                    ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+        return changed;
+    }
+    ImGui::TextDisabled("%s: НЕ ПОДДЕРЖИВАЕТСЯ CORE", label);
+    return false;
 }
 
 } // namespace
@@ -260,8 +287,11 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     }
     ImGui::EndChild();
 
-    set_cursor(layout.library_panel, 26.0f, layout.library_panel.height - 28.0f);
+    set_cursor(layout.library_panel, 26.0f, layout.library_panel.height - 31.0f);
     ImGui::TextColored(CYAN, "НАЙДЕНО: %u ИГР", static_cast<unsigned>(visible_count));
+    ImGui::SameLine();
+    if (ImGui::SmallButton("СКАНИРОВАТЬ"))
+        action = MenuAction::RescanRequested;
 
     const gx_library_game* selected_game = gx_library_menu_selected_game(menu);
     draw_panel(draw, layout.selected_game_cover);
@@ -312,28 +342,34 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     set_cursor(layout.quick_settings, 0.0f, 0.0f);
     ImGui::Separator();
     ImGui::TextColored(CYAN, "БЫСТРЫЕ НАСТРОЙКИ");
-    static const char* const filters[] = {
-        "NEAREST", "INTEGER", "BILINEAR", "SCANLINES",
-        "CRT-ROYALE", "MEGA BEZEL"
-    };
+    static const char* const filters[] = { "NEAREST", "BILINEAR" };
     static const char* const scales[] = {
-        "ORIGINAL 4:3", "INTEGER / AUTO", "FIT", "STRETCH"
+        "ORIGINAL", "INTEGER", "FIT", "STRETCH"
     };
-    static const char* const regions[] = { "AUTO", "NTSC", "PAL" };
-    settings->video_filter = settings->video_filter < 0 || settings->video_filter > 5
+    static const char* const aspects[] = { "4:3", "16:9" };
+    settings->video_filter = settings->video_filter < 0 || settings->video_filter > 1
         ? 0 : settings->video_filter;
     settings->scaling = settings->scaling < 0 || settings->scaling > 3
-        ? 1 : settings->scaling;
-    settings->region = settings->region < 0 || settings->region > 2
-        ? 0 : settings->region;
-    ImGui::SetNextItemWidth(205.0f);
-    ImGui::Combo("Видеофильтр", &settings->video_filter, filters, 6);
-    ImGui::SetNextItemWidth(205.0f);
+        ? 0 : settings->scaling;
+    settings->aspect = settings->aspect < 0 || settings->aspect > 1
+        ? 0 : settings->aspect;
+    if (settings->overscan_percent < 0 || settings->overscan_percent > 8)
+        settings->overscan_percent = 0;
+    ImGui::SetNextItemWidth(145.0f);
+    ImGui::Combo("Фильтр", &settings->video_filter, filters, 2);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(145.0f);
     ImGui::Combo("Масштаб", &settings->scaling, scales, 4);
-    ImGui::Checkbox("Точный YM2612", &settings->accurate_ym2612);
+    ImGui::SetNextItemWidth(100.0f);
+    ImGui::Combo("Экран", &settings->aspect, aspects, 2);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(180.0f);
+    ImGui::SliderInt("Overscan %", &settings->overscan_percent, 0, 8);
     ImGui::SetNextItemWidth(205.0f);
-    ImGui::Combo("Регион", &settings->region, regions, 3);
-    ImGui::TextDisabled("ПАРАМЕТРЫ CORE / GPU ПРИМЕНЯЮТСЯ ПОСЛЕ ИНТЕГРАЦИИ ЯДРА.");
+    draw_core_option_combo("Регион", "genesis_plus_gx_region_detect");
+    ImGui::SetNextItemWidth(205.0f);
+    draw_core_option_combo("YM2612 / FM", "genesis_plus_gx_ym2612");
+    ImGui::TextDisabled("CRT / SCANLINES: НЕТ ПОДКЛЮЧЁННОГО XENOS PASS.");
 
     /* Status details belong in diagnostics; the approved layout keeps
        this card free of debug prose and reserves the bottom strip for input hints. */
