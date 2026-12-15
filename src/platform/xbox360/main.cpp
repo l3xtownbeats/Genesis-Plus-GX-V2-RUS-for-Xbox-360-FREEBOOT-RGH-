@@ -120,9 +120,16 @@ int main()
                 overlay_open = !overlay_open;
             previous_overlay_combo = overlay_combo;
 
-            if ((buttons & INPUT_GAMEPAD_BACK) != 0U &&
-                (previous_buttons & INPUT_GAMEPAD_BACK) == 0U && overlay_open)
-                overlay_open = false;
+            const bool b_pressed =
+                (buttons & INPUT_GAMEPAD_B) != 0U &&
+                (previous_buttons & INPUT_GAMEPAD_B) == 0U;
+            if (b_pressed) {
+                if (overlay_open) {
+                    overlay_open = false;
+                } else if (gx_library_menu_get_filter(&menu) != GX_LIBRARY_FILTER_ALL) {
+                    gx_library_menu_set_filter(&menu, GX_LIBRARY_FILTER_ALL);
+                }
+            }
         } else {
             previous_overlay_combo = false;
         }
