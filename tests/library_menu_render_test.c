@@ -9,6 +9,7 @@ typedef struct fake_renderer {
     unsigned texts;
     unsigned images;
     bool saw_selected_title;
+    bool saw_second_title;
     bool saw_controller_hints;
     bool saw_unknown;
 } fake_renderer;
@@ -32,6 +33,7 @@ static void fake_text(void *context, const gx_menu_rect *rect,
     (void)role; (void)align; (void)scale;
     ++f->texts;
     if (strcmp(text, "Sonic 2") == 0) f->saw_selected_title = true;
+    if (strcmp(text, "Alex Kidd") == 0) f->saw_second_title = true;
     if (strstr(text, "L3 + R3") != NULL) f->saw_controller_hints = true;
     if (strcmp(text, "НЕ ОПРЕДЕЛЕНО") == 0) f->saw_unknown = true;
 }
@@ -85,7 +87,7 @@ int main(void)
     memset(&fake, 0, sizeof(fake));
     assert(gx_library_menu_render(&menu, 1280.0f, 720.0f,
                                   &ops, &fake, &options));
-    assert(!fake.saw_selected_title);
+    assert(fake.saw_second_title);
 
     assert(!gx_library_menu_render(&menu, 0.0f, 720.0f,
                                    &ops, &fake, &options));
