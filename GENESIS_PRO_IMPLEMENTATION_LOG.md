@@ -232,3 +232,37 @@ Workflow run `49597700208` завершился на CMake configure: после
 - Host run: https://github.com/l3xtownbeats/Genesis-Plus-GX-V2-RUS-for-Xbox-360-FREEBOOT-RGH-/actions/runs/49605204945
 
 **Важно:** успешный host CI не подтверждает запуск XEX на настоящей консоли. Даже успешная линковка подтвердит только сборку артефакта; runtime Genesis Plus GX core, игра, звук, сохранения и проверка железа остаются отдельными критериями приёмки.
+
+
+## 19. Первый успешный Xbox 360 XEX package — 15 декабря 2026
+
+### Build #21 — SUCCESS
+
+- Workflow run: `49605707353`.
+- Commit: `f51afd4038cdbabeea750bf5276178e60312e25e`.
+- XEX: `genesis_pro.xex`, 2,605,056 bytes (2.5 MiB).
+- Assets beside XEX: 36 transparent RGBA PNG files, manifest and README; reported runtime assets directory size 576 KiB.
+- Artifact: `genesis-pro-xbox360-package`, ID `16910248336`, 1,613,414 bytes compressed.
+- Artifact SHA-256: `37a9f273def3640ff1bbd52b16def8b6398ad8cfafca680d8e03400c429419e0`.
+- Verify step confirmed non-empty XEX, manifest and exactly 36 PNG assets.
+- Link: https://github.com/l3xtownbeats/Genesis-Plus-GX-V2-RUS-for-Xbox-360-FREEBOOT-RGH-/actions/runs/49605707353
+
+### What this proves
+
+- PowerPC XSDK toolchain builds.
+- xsdk runtime and shader compiler build.
+- Selected lightweight shader sources pass xost.
+- CMake configure, C++/C compilation, link and XEX packaging succeed.
+- UI PNG generator runs inside the build pipeline and assets are copied beside the XEX.
+
+### Remaining limitations — do not classify as final release
+
+- The executable is a frontend shell; Genesis Plus GX static core is not yet linked.
+- `game_active` remains false; A/Launch logs the missing core instead of starting a ROM.
+- SRAM, save states, active game video/audio callbacks and overlay actions are not implemented.
+- The generated PNG UI assets are packaged but not yet loaded by the runtime renderer; the current renderer still draws vector UI.
+- The clean background DDS is still absent from the artifact; frontend uses its procedural fallback background.
+- The light CRT shader is compiled, but no runtime shader pass is connected. CRT-Royale and Mega Bezel source files are excluded from required XEX build because xost rejected the heavy Royale variant at 114 pixel registers against the Xenos limit of 64.
+- A real Xbox 360 FREEBOOT/RGH boot test is still required.
+
+The downloaded local ZIP and extracted XEX are delivery copies of this artifact, not evidence of console execution.
