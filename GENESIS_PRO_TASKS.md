@@ -211,3 +211,22 @@
 - [ ] Verify package copy beside the standalone XEX and smoke-test assets on actual Xbox 360 hardware.
 
 **Current truth:** generated local asset pack exists; repository/runtime integration and console validation remain pending.
+
+
+## 18. Исправление CI и повторный XEX build — 15 декабря 2026
+
+- [x] Исправить лишний обратный слеш в CMake configure command.
+- [x] Добавить воспроизводимую генерацию 36 прозрачных PNG assets в XEX pipeline.
+- [x] Проверять наличие XEX, UI manifest и всех 36 PNG перед упаковкой.
+- [x] Упаковывать runtime assets рядом с XEX в единый artifact.
+- [x] Запускать тест генератора PNG в host CI.
+- [x] Host CI run 49605204945 — SUCCESS, включая DDS и UI asset generation tests.
+- [ ] Завершить link/package XEX в run 49605185045.
+- [ ] Проверить структуру/размер XEX и состав package artifact.
+- [ ] Исправлять linker/runtime build errors до устойчивого успешного XEX build.
+- [ ] Подтвердить старт XEX на реальной Xbox 360 FREEBOOT/RGH.
+- [ ] Подключить статическое Genesis Plus GX core; game_active больше не должен быть заглушкой.
+- [ ] Реализовать и проверить ROM launch, game video/audio, controller input, SRAM и save states.
+- [ ] Подтвердить shader pipeline на Xenos и измерить производительность.
+
+**Не закрывать release checklist до выполнения фактических console acceptance tests.**
