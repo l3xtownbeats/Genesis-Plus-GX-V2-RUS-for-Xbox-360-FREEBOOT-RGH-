@@ -21,6 +21,7 @@ enum class MenuAction {
 
 MenuAction draw_library_menu(gx_library_menu* menu,
                              const XsdkTexture* background,
+                             const XsdkTexture* selected_cover,
                              MenuSettings* settings,
                              const char* status_text);
 
