@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.25)
+project(genesis_pro_xbox360 LANGUAGES C CXX)
+
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS ON)
+
+set(GENESIS_PRO_IMGUI_DIR "" CACHE PATH "Path to imgui-xenon checkout on branch xenon")
+if(NOT EXISTS "${GENESIS_PRO_IMGUI_DIR}/backends/imgui_impl_xsdk.cpp")
+    message(FATAL_ERROR "Set GENESIS_PRO_IMGUI_DIR to the imgui-xenon checkout")
+endif()
+
+add_library(genesis_pro_imgui STATIC
+    "${GENESIS_PRO_IMGUI_DIR}/imgui.cpp"
+    "${GENESIS_PRO_IMGUI_DIR}/imgui_demo.cpp"
+    "${GENESIS_PRO_IMGUI_DIR}/imgui_draw.cpp"
+    "${GENESIS_PRO_IMGUI_DIR}/imgui_tables.cpp"
+    "${GENESIS_PRO_IMGUI_DIR}/imgui_widgets.cpp"
+)
+target_include_directories(genesis_pro_imgui PUBLIC
+    "${GENESIS_PRO_IMGUI_DIR}"
+    "${GENESIS_PRO_IMGUI_DIR}/backends")
+target_compile_definitions(genesis_pro_imgui PUBLIC IMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS)
+
+add_executable(genesis_pro
+    ../src/platform/xbox360/main.cpp
+    ../src/platform/xbox360/background_dds.cpp
+    ../src/menu/library_menu.c
+    ../src/menu/library_menu_imgui.cpp
+    ../src/library/rom_scanner.c
+    "${GENESIS_PRO_IMGUI_DIR}/backends/imgui_impl_xsdk.cpp"
+)
+target_include_directories(genesis_pro PRIVATE ../src "${GENESIS_PRO_IMGUI_DIR}" "${GENESIS_PRO_IMGUI_DIR}/backends")
+target_link_libraries(genesis_pro PRIVATE genesis_pro_imgui)
+target_compile_options(genesis_pro PRIVATE -Wall -Wextra)
+xsdk_add_xex(genesis_pro TITLE_ID 0x4750524F NAME "GENESIS PRO" VERSION 0.1.0.0)

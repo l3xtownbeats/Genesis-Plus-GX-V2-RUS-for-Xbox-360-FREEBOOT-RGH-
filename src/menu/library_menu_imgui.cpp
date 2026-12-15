@@ -1,0 +1,268 @@
+#include "menu/library_menu_imgui.hpp"
+
+#include <cstdint>
+#include <cstdio>
+
+#include "imgui.h"
+
+namespace gx_imgui {
+namespace {
+
+constexpr ImGuiWindowFlags ROOT_FLAGS =
+    ImGuiWindowFlags_NoDecoration |
+    ImGuiWindowFlags_NoMove |
+    ImGuiWindowFlags_NoSavedSettings |
+    ImGuiWindowFlags_NoBringToFrontOnFocus |
+    ImGuiWindowFlags_NoBackground;
+
+const ImVec4 CYAN(0.20f, 0.82f, 1.00f, 1.00f);
+const ImVec4 GOLD(1.00f, 0.72f, 0.12f, 1.00f);
+const ImVec4 GREEN(0.08f, 0.98f, 0.48f, 1.00f);
+const ImVec4 TEXT(0.91f, 0.94f, 1.00f, 1.00f);
+const ImVec4 MUTED(0.64f, 0.73f, 0.88f, 1.00f);
+
+ImVec2 min_point(const gx_menu_rect& rect)
+{
+    return ImVec2(rect.x, rect.y);
+}
+
+ImVec2 max_point(const gx_menu_rect& rect)
+{
+    return ImVec2(rect.x + rect.width, rect.y + rect.height);
+}
+
+void draw_panel(ImDrawList* draw, const gx_menu_rect& rect, bool strong = false)
+{
+    const ImU32 fill = strong ? IM_COL32(4, 15, 47, 224) : IM_COL32(4, 12, 37, 208);
+    draw->AddRectFilled(min_point(rect), max_point(rect), fill, 12.0f);
+    draw->AddRect(min_point(rect), max_point(rect),
+        strong ? IM_COL32(25, 183, 255, 245) : IM_COL32(40, 151, 229, 205),
+        12.0f, 0, strong ? 2.4f : 1.6f);
+}
+
+void set_cursor(const gx_menu_rect& rect, float x = 0.0f, float y = 0.0f)
+{
+    ImGui::SetCursorScreenPos(ImVec2(rect.x + x, rect.y + y));
+}
+
+void apply_glass_theme()
+{
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.WindowRounding = 12.0f;
+    style.ChildRounding = 8.0f;
+    style.FrameRounding = 7.0f;
+    style.GrabRounding = 7.0f;
+    style.WindowPadding = ImVec2(12.0f, 10.0f);
+    style.FramePadding = ImVec2(9.0f, 6.0f);
+    style.ItemSpacing = ImVec2(7.0f, 6.0f);
+    style.WindowBorderSize = 0.0f;
+    ImVec4* colors = style.Colors;
+    colors[ImGuiCol_WindowBg] = ImVec4(0.015f, 0.035f, 0.11f, 0.0f);
+    colors[ImGuiCol_ChildBg] = ImVec4(0.02f, 0.05f, 0.14f, 0.36f);
+    colors[ImGuiCol_Text] = TEXT;
+    colors[ImGuiCol_TextDisabled] = MUTED;
+    colors[ImGuiCol_Button] = ImVec4(0.01f, 0.21f, 0.46f, 0.68f);
+    colors[ImGuiCol_ButtonHovered] = ImVec4(0.02f, 0.48f, 0.86f, 0.90f);
+    colors[ImGuiCol_ButtonActive] = ImVec4(0.02f, 0.38f, 0.78f, 1.00f);
+    colors[ImGuiCol_Header] = ImVec4(0.01f, 0.29f, 0.64f, 0.75f);
+    colors[ImGuiCol_HeaderHovered] = ImVec4(0.02f, 0.50f, 0.90f, 0.90f);
+    colors[ImGuiCol_HeaderActive] = ImVec4(0.02f, 0.41f, 0.82f, 1.00f);
+    colors[ImGuiCol_CheckMark] = GREEN;
+}
+
+void draw_cosmic_fallback(ImDrawList* draw, const ImVec2& size)
+{
+    draw->AddRectFilledMultiColor(ImVec2(0.0f, 0.0f), size,
+        IM_COL32(4, 9, 35, 255), IM_COL32(9, 20, 55, 255),
+        IM_COL32(3, 6, 23, 255), IM_COL32(5, 9, 31, 255));
+    for (int i = 0; i < 110; ++i) {
+        const float x = static_cast<float>((i * 197 + 41) % 1280);
+        const float y = static_cast<float>((i * 113 + 19) % 720);
+        const float radius = (i % 9 == 0) ? 1.8f : 1.0f;
+        draw->AddCircleFilled(ImVec2(x, y), radius,
+            (i % 4 == 0) ? IM_COL32(91, 195, 255, 225) : IM_COL32(190, 215, 255, 155));
+    }
+    draw->AddCircleFilled(ImVec2(size.x * 0.53f, size.y * 0.42f),
+        size.y * 0.20f, IM_COL32(78, 48, 158, 48), 48);
+}
+
+void draw_category(gx_library_menu* menu, gx_library_filter filter,
+                   const gx_menu_rect& rect, const char* label)
+{
+    const bool selected = gx_library_menu_get_filter(menu) == filter;
+    ImGui::SetCursorScreenPos(min_point(rect));
+    if (selected)
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.02f, 0.45f, 0.88f, 0.98f));
+    if (ImGui::Button(label, ImVec2(rect.width, rect.height)))
+        gx_library_menu_set_filter(menu, filter);
+    if (selected)
+        ImGui::PopStyleColor();
+}
+
+} // namespace
+
+MenuAction draw_library_menu(gx_library_menu* menu,
+                             const XsdkTexture* background,
+                             MenuSettings* settings,
+                             const char* status_text)
+{
+    if (menu == nullptr || settings == nullptr)
+        return MenuAction::None;
+
+    apply_glass_theme();
+
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    gx_main_menu_layout layout{};
+    if (!gx_main_menu_layout_compute(display.x, display.y,
+                                     display.x * 0.018f, display.y * 0.018f,
+                                     &layout))
+        return MenuAction::None;
+
+    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(display, ImGuiCond_Always);
+    ImGui::Begin("##genesis_root", nullptr, ROOT_FLAGS);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+
+    if (background != nullptr)
+        draw->AddImage((ImTextureID)(intptr_t)background, ImVec2(0.0f, 0.0f), display);
+    else
+        draw_cosmic_fallback(draw, display);
+    draw->AddRectFilled(ImVec2(0.0f, 0.0f), display, IM_COL32(0, 5, 20, 62));
+
+    draw_panel(draw, layout.library_panel, true);
+    draw_panel(draw, layout.selected_game_panel, true);
+    draw_panel(draw, layout.controller_hints, true);
+
+    set_cursor(layout.brand, 4.0f, 3.0f);
+    ImGui::TextColored(TEXT, "GENESIS PLUS GX");
+    ImGui::SameLine();
+    ImGui::TextColored(CYAN, "PRO");
+    set_cursor(layout.platform_logos, 8.0f, 8.0f);
+    ImGui::TextColored(CYAN, "SEGA   |   XBOX 360");
+
+    set_cursor(layout.library_panel, 20.0f, 16.0f);
+    ImGui::TextColored(CYAN, "БИБЛИОТЕКА ИГР");
+
+    const gx_menu_rect categories[] = {
+        { layout.library_categories.x, layout.library_categories.y,
+          layout.library_categories.width * 0.18f, layout.library_categories.height },
+        { layout.library_categories.x + layout.library_categories.width * 0.20f,
+          layout.library_categories.y, layout.library_categories.width * 0.15f,
+          layout.library_categories.height },
+        { layout.library_categories.x + layout.library_categories.width * 0.37f,
+          layout.library_categories.y, layout.library_categories.width * 0.15f,
+          layout.library_categories.height },
+        { layout.library_categories.x + layout.library_categories.width * 0.54f,
+          layout.library_categories.y, layout.library_categories.width * 0.15f,
+          layout.library_categories.height },
+        { layout.library_categories.x + layout.library_categories.width * 0.71f,
+          layout.library_categories.y, layout.library_categories.width * 0.25f,
+          layout.library_categories.height }
+    };
+    draw_category(menu, GX_LIBRARY_FILTER_ALL, categories[0], "ВСЕ");
+    draw_category(menu, GX_LIBRARY_FILTER_MEGA_DRIVE, categories[1], "MD");
+    draw_category(menu, GX_LIBRARY_FILTER_MASTER_SYSTEM, categories[2], "SMS");
+    draw_category(menu, GX_LIBRARY_FILTER_GAME_GEAR, categories[3], "GG");
+    draw_category(menu, GX_LIBRARY_FILTER_SG1000, categories[4], "SG-1000");
+
+    MenuAction action = MenuAction::None;
+    ImGui::SetCursorScreenPos(min_point(layout.library_list));
+    ImGui::BeginChild("##genesis_rom_list",
+        ImVec2(layout.library_list.width, layout.library_list.height), false);
+    const size_t visible_count = gx_library_menu_visible_count(menu);
+    for (size_t i = 0; i < visible_count; ++i) {
+        const gx_library_game* game = gx_library_menu_get_visible_game(menu, i);
+        if (game == nullptr)
+            continue;
+        const bool selected = i == menu->selected_visible_index;
+        if (selected)
+            ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.02f, 0.40f, 0.80f, 0.85f));
+        char label[384]{};
+        std::snprintf(label, sizeof(label), "%s  %s",
+            selected ? "▶" : " ", game->title != nullptr ? game->title : "—");
+        ImGui::PushID(static_cast<int>(i));
+        if (ImGui::Selectable(label, selected, ImGuiSelectableFlags_SelectOnNav,
+                              ImVec2(0.0f, 34.0f))) {
+            menu->selected_visible_index = i;
+            action = MenuAction::LaunchRequested;
+        }
+        if (ImGui::IsItemFocused())
+            menu->selected_visible_index = i;
+        ImGui::PopID();
+        if (selected)
+            ImGui::PopStyleColor();
+    }
+    if (visible_count == 0U) {
+        ImGui::TextColored(MUTED, "Нет игр в этой категории.");
+        ImGui::TextWrapped("Поместите ROM-файлы в game:/roms.");
+    }
+    ImGui::EndChild();
+
+    set_cursor(layout.library_panel, 26.0f, layout.library_panel.height - 28.0f);
+    ImGui::TextColored(CYAN, "НАЙДЕНО: %u ИГР", static_cast<unsigned>(visible_count));
+
+    const gx_library_game* selected_game = gx_library_menu_selected_game(menu);
+    draw_panel(draw, layout.selected_game_cover);
+    set_cursor(layout.selected_game_panel, 18.0f, 14.0f);
+    ImGui::TextColored(CYAN, "СЕЙЧАС ВЫБРАНО");
+    set_cursor(layout.selected_game_cover, 10.0f, 10.0f);
+    if (selected_game != nullptr) {
+        ImGui::TextColored(CYAN, "%s", RomLibrary::system_label(selected_game->system));
+        ImGui::TextDisabled("ПРЕВЬЮ ИГРЫ");
+    } else {
+        ImGui::TextDisabled("ОБЛОЖКА НЕ ВЫБРАНА");
+    }
+
+    if (selected_game != nullptr) {
+        set_cursor(layout.selected_game_title, 0.0f, 0.0f);
+        ImGui::Text("%s", gx_library_metadata_or_unknown(selected_game->title));
+        set_cursor(layout.selected_game_metadata, 0.0f, 0.0f);
+        ImGui::TextColored(MUTED, "СИСТЕМА");
+        ImGui::SameLine(layout.selected_game_metadata.x + 118.0f);
+        ImGui::Text("%s", gx_library_system_label(selected_game->system));
+        ImGui::TextColored(MUTED, "РЕГИОН");
+        ImGui::SameLine(layout.selected_game_metadata.x + 118.0f);
+        ImGui::Text("%s", gx_library_metadata_or_unknown(selected_game->region));
+        ImGui::TextColored(MUTED, "РЕВИЗИЯ");
+        ImGui::SameLine(layout.selected_game_metadata.x + 118.0f);
+        ImGui::Text("%s", gx_library_metadata_or_unknown(selected_game->revision));
+        ImGui::TextColored(MUTED, "CRC32");
+        ImGui::SameLine(layout.selected_game_metadata.x + 118.0f);
+        ImGui::Text("%s", gx_library_metadata_or_unknown(selected_game->crc32));
+        set_cursor(layout.launch_status, 0.0f, 0.0f);
+        const char* launch = gx_library_launch_status_label(selected_game->launch_state);
+        const bool ready = selected_game->launch_state == GX_LIBRARY_LAUNCH_READY;
+        ImGui::TextColored(ready ? GREEN : GOLD, "●  %s", launch);
+    }
+
+    set_cursor(layout.quick_settings, 0.0f, 0.0f);
+    ImGui::Separator();
+    ImGui::TextColored(CYAN, "БЫСТРЫЕ НАСТРОЙКИ");
+    static const char* const filters[] = {
+        "NEAREST", "INTEGER", "BILINEAR", "SCANLINES", "CRT LIGHT"
+    };
+    static const char* const scales[] = { "ORIGINAL 4:3", "INTEGER", "FIT", "STRETCH" };
+    static const char* const regions[] = { "AUTO", "NTSC", "PAL" };
+    ImGui::Combo("Фильтр", &settings->video_filter, filters, 5);
+    ImGui::Combo("Масштаб", &settings->scaling, scales, 4);
+    ImGui::Checkbox("Точный YM2612", &settings->accurate_ym2612);
+    ImGui::Combo("Регион", &settings->region, regions, 3);
+    ImGui::TextDisabled("Выборы UI; применение к core/video подключается отдельно.");
+
+    if (status_text != nullptr && status_text[0] != '\0')
+        ImGui::TextWrapped("%s", status_text);
+
+    set_cursor(layout.controller_hints, 16.0f, 7.0f);
+    ImGui::TextColored(GREEN, "A");
+    ImGui::SameLine(); ImGui::Text("Запуск");
+    ImGui::SameLine(); ImGui::TextColored(GOLD, "B");
+    ImGui::SameLine(); ImGui::Text("Назад");
+    ImGui::SameLine(); ImGui::TextDisabled("LS / D-PAD — Навигация");
+    ImGui::SameLine(); ImGui::TextDisabled("LB / RB — Фильтр");
+    ImGui::SameLine(); ImGui::TextDisabled("L3 + R3 — Меню в игре");
+    ImGui::SameLine(); ImGui::TextDisabled("START — Save State");
+    ImGui::End();
+    return action;
+}
+
+} // namespace gx_imgui
