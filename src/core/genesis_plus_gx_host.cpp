@@ -1,0 +1,558 @@
+#include "core/genesis_plus_gx_host.h"
+
+#include <libretro.h>
+
+#include <array>
+#include <cerrno>
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
+#include <sys/stat.h>
+#include <vector>
+
+#include "xsdk/audio.h"
+#include "xsdk/kernel.h"
+#include "xsdk/log.h"
+
+namespace {
+constexpr unsigned kCoreAudioRate = 44100U;
+constexpr unsigned kAudioRate = XSDK_AUDIO_RATE_HZ;
+constexpr unsigned kAudioFrame = XSDK_AUDIO_FRAME_SAMPLES;
+constexpr size_t kAudioRingCapacity = 8192U;
+constexpr size_t kMaximumSaveBytes = 32U * 1024U * 1024U;
+constexpr unsigned kSaveSlots = 10U;
+
+struct CoreState {
+    bool initialized = false;
+    bool loaded = false;
+    bool audio_open = false;
+    bool video_ready = false;
+    unsigned pixel_format = RETRO_PIXEL_FORMAT_RGB565;
+    XsdkTexture video{};
+    uint32_t video_width = 0;
+    uint32_t video_height = 0;
+    float aspect = 4.0f / 3.0f;
+    float fps = 60.0f;
+    uint16_t joypad = 0;
+    uint8_t left_trigger = 0;
+    uint8_t right_trigger = 0;
+    char crc[9] = "UNKNOWN";
+    char rom_path[256] = {};
+    char system_dir[64] = "game:/system";
+    char save_dir[64] = "game:/savefiles";
+    char state_dir[64] = "game:/savestates";
+    double audio_phase = 0.0;
+    std::array<float, kAudioRingCapacity> audio_left{};
+    std::array<float, kAudioRingCapacity> audio_right{};
+    size_t audio_read = 0;
+    size_t audio_write = 0;
+    size_t audio_count = 0;
+    uint64_t audio_dropped = 0;
+};
+
+CoreState g;
+
+void core_log(enum retro_log_level level, const char *format, ...)
+{
+    char message[512];
+    va_list args;
+    va_start(args, format);
+    std::vsnprintf(message, sizeof(message), format, args);
+    va_end(args);
+    xsdk_log_write("GENESIS CORE [%u]: %s",
+                   static_cast<unsigned>(level), message);
+}
+
+bool ensure_directory(const char *path)
+{
+    return mkdir(path, 0777) == 0 || errno == EEXIST;
+}
+
+bool safe_crc32(const char *value, char output[9])
+{
+    if (value == nullptr || std::strlen(value) != 8U)
+        return false;
+    for (unsigned i = 0; i < 8U; ++i) {
+        const char c = value[i];
+        if (!((c >= '0' && c <= '9') ||
+              (c >= 'A' && c <= 'F') ||
+              (c >= 'a' && c <= 'f')))
+            return false;
+        output[i] = (c >= 'a' && c <= 'f')
+            ? static_cast<char>(c - 'a' + 'A') : c;
+    }
+    output[8] = '\0';
+    return true;
+}
+
+bool write_atomic(const char *path, const void *data, size_t bytes)
+{
+    char temporary[320];
+    const int n = std::snprintf(temporary, sizeof(temporary), "%s.tmp", path);
+    if (n <= 0 || static_cast<size_t>(n) >= sizeof(temporary))
+        return false;
+
+    std::remove(temporary);
+    FILE *file = std::fopen(temporary, "wb");
+    if (file == nullptr)
+        return false;
+    const size_t written = std::fwrite(data, 1U, bytes, file);
+    const bool flush_ok = std::fflush(file) == 0;
+    const bool close_ok = std::fclose(file) == 0;
+    if (written != bytes || !flush_ok || !close_ok) {
+        std::remove(temporary);
+        return false;
+    }
+    if (std::rename(temporary, path) == 0)
+        return true;
+
+    /* Fallback for FAT implementations whose rename will not replace a file. */
+    if (std::remove(path) == 0 && std::rename(temporary, path) == 0)
+        return true;
+    std::remove(temporary);
+    return false;
+}
+
+bool read_file(const char *path, std::vector<uint8_t> &data, size_t maximum)
+{
+    FILE *file = std::fopen(path, "rb");
+    if (file == nullptr)
+        return false;
+    if (std::fseek(file, 0, SEEK_END) != 0) {
+        std::fclose(file);
+        return false;
+    }
+    const long length = std::ftell(file);
+    if (length <= 0 || static_cast<unsigned long>(length) > maximum ||
+        std::fseek(file, 0, SEEK_SET) != 0) {
+        std::fclose(file);
+        return false;
+    }
+    data.resize(static_cast<size_t>(length));
+    const size_t got = std::fread(data.data(), 1U, data.size(), file);
+    const bool close_ok = std::fclose(file) == 0;
+    if (got != data.size() || !close_ok) {
+        data.clear();
+        return false;
+    }
+    return true;
+}
+
+void update_av_info(const retro_system_av_info *info)
+{
+    if (info == nullptr)
+        return;
+    if (info->geometry.aspect_ratio > 0.01f &&
+        info->geometry.aspect_ratio < 10.0f)
+        g.aspect = info->geometry.aspect_ratio;
+    if (info->timing.fps >= 20.0 && info->timing.fps <= 120.0)
+        g.fps = static_cast<float>(info->timing.fps);
+}
+
+bool RETRO_CALLCONV environment_callback(unsigned command, void *data)
+{
+    switch (command) {
+    case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
+        if (data == nullptr) return false;
+        *static_cast<const char **>(data) = g.system_dir;
+        return true;
+    case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
+        if (data == nullptr) return false;
+        *static_cast<const char **>(data) = g.save_dir;
+        return true;
+    case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:
+        if (data == nullptr) return false;
+        g.pixel_format = *static_cast<const unsigned *>(data);
+        return g.pixel_format == RETRO_PIXEL_FORMAT_RGB565 ||
+               g.pixel_format == RETRO_PIXEL_FORMAT_0RGB1555;
+    case RETRO_ENVIRONMENT_GET_CAN_DUPE:
+        if (data == nullptr) return false;
+        *static_cast<bool *>(data) = true;
+        return true;
+    case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
+        return true;
+    case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
+        if (data == nullptr) return false;
+        *static_cast<bool *>(data) = false;
+        return true;
+    case RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE:
+        if (data == nullptr) return false;
+        *static_cast<int *>(data) = 3;
+        return true;
+    case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
+        if (data == nullptr) return false;
+        static_cast<retro_log_callback *>(data)->log = core_log;
+        return true;
+    case RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION:
+        if (data == nullptr) return false;
+        *static_cast<unsigned *>(data) = 0U;
+        return true;
+    case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
+    case RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS:
+    case RETRO_ENVIRONMENT_SET_MINIMUM_AUDIO_LATENCY:
+        return true;
+    case RETRO_ENVIRONMENT_SET_GEOMETRY:
+        if (data == nullptr) return false;
+        if (static_cast<const retro_game_geometry *>(data)->aspect_ratio > 0.01f)
+            g.aspect = static_cast<const retro_game_geometry *>(data)->aspect_ratio;
+        return true;
+    case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
+        update_av_info(static_cast<const retro_system_av_info *>(data));
+        return true;
+    /* No external frontend VFS is installed; use the upstream fallback. */
+    case RETRO_ENVIRONMENT_GET_VFS_INTERFACE:
+        return false;
+    default:
+        return false;
+    }
+}
+
+void RETRO_CALLCONV input_poll_callback(void)
+{
+}
+
+int16_t RETRO_CALLCONV input_state_callback(unsigned port, unsigned device,
+                                             unsigned index, unsigned id)
+{
+    if (port != 0U || index != 0U ||
+        (device & RETRO_DEVICE_MASK) != RETRO_DEVICE_JOYPAD)
+        return 0;
+    if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
+        return static_cast<int16_t>(g.joypad);
+
+    switch (id) {
+    case RETRO_DEVICE_ID_JOYPAD_B:      return (g.joypad & INPUT_GAMEPAD_B) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_Y:      return (g.joypad & INPUT_GAMEPAD_Y) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_SELECT: return (g.joypad & INPUT_GAMEPAD_BACK) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_START:  return (g.joypad & INPUT_GAMEPAD_START) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_UP:     return (g.joypad & INPUT_GAMEPAD_DPAD_UP) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_DOWN:   return (g.joypad & INPUT_GAMEPAD_DPAD_DOWN) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_LEFT:   return (g.joypad & INPUT_GAMEPAD_DPAD_LEFT) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_RIGHT:  return (g.joypad & INPUT_GAMEPAD_DPAD_RIGHT) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_A:      return (g.joypad & INPUT_GAMEPAD_A) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_X:      return (g.joypad & INPUT_GAMEPAD_X) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_L:      return (g.joypad & INPUT_GAMEPAD_LEFT_SHOULDER) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_R:      return (g.joypad & INPUT_GAMEPAD_RIGHT_SHOULDER) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_L2:     return g.left_trigger > 32U;
+    case RETRO_DEVICE_ID_JOYPAD_R2:     return g.right_trigger > 32U;
+    case RETRO_DEVICE_ID_JOYPAD_L3:    return (g.joypad & INPUT_GAMEPAD_LEFT_THUMB) != 0U;
+    case RETRO_DEVICE_ID_JOYPAD_R3:    return (g.joypad & INPUT_GAMEPAD_RIGHT_THUMB) != 0U;
+    default: return 0;
+    }
+}
+
+void RETRO_CALLCONV video_refresh_callback(const void *data, unsigned width,
+                                            unsigned height, size_t pitch)
+{
+    if (data == nullptr || width == 0U || height == 0U ||
+        width > XSDK_TEXTURE_MAX_SIZE || height > XSDK_TEXTURE_MAX_SIZE ||
+        pitch < static_cast<size_t>(width) * 2U ||
+        pitch > static_cast<size_t>(UINT32_MAX))
+        return;
+
+    const uint32_t format = g.pixel_format == RETRO_PIXEL_FORMAT_RGB565
+        ? XSDK_FORMAT_R5G6B5 : XSDK_FORMAT_A1R5G5B5;
+
+    if (!g.video_ready || g.video_width != width ||
+        g.video_height != height || g.video.format != format) {
+        if (g.video_ready)
+            xsdk_texture_free(&g.video);
+        g.video = {};
+        const NTSTATUS status = xsdk_texture_create(
+            &g.video, format, width, height, 1U, true);
+        if (!NT_SUCCESS(status)) {
+            g.video_ready = false;
+            xsdk_log_write("GENESIS CORE: video texture create failed 0x%08X",
+                           static_cast<unsigned>(status));
+            return;
+        }
+        g.video_width = width;
+        g.video_height = height;
+        g.video_ready = true;
+    }
+    xsdk_texture_upload_rows(&g.video, 0U, 0U, height, data,
+                             static_cast<uint32_t>(pitch));
+}
+
+void audio_ring_push(float left, float right)
+{
+    if (g.audio_count == kAudioRingCapacity) {
+        g.audio_read = (g.audio_read + 1U) % kAudioRingCapacity;
+        --g.audio_count;
+        ++g.audio_dropped;
+    }
+    g.audio_left[g.audio_write] = left;
+    g.audio_right[g.audio_write] = right;
+    g.audio_write = (g.audio_write + 1U) % kAudioRingCapacity;
+    ++g.audio_count;
+}
+
+size_t RETRO_CALLCONV audio_sample_batch_callback(const int16_t *data,
+                                                   size_t frames)
+{
+    if (data == nullptr || frames == 0U || !g.audio_open)
+        return frames;
+
+    const double step = static_cast<double>(kCoreAudioRate) /
+                        static_cast<double>(kAudioRate);
+    double position = g.audio_phase;
+    while (position < static_cast<double>(frames)) {
+        const size_t first = static_cast<size_t>(position);
+        const size_t second = first + 1U < frames ? first + 1U : first;
+        const float fraction = static_cast<float>(position - static_cast<double>(first));
+        const float left_a = static_cast<float>(data[first * 2U]) / 32768.0f;
+        const float right_a = static_cast<float>(data[first * 2U + 1U]) / 32768.0f;
+        const float left_b = static_cast<float>(data[second * 2U]) / 32768.0f;
+        const float right_b = static_cast<float>(data[second * 2U + 1U]) / 32768.0f;
+        audio_ring_push(left_a + (left_b - left_a) * fraction,
+                        right_a + (right_b - right_a) * fraction);
+        position += step;
+    }
+    g.audio_phase = position - static_cast<double>(frames);
+
+    while (g.audio_count >= kAudioFrame) {
+        float *out = nullptr;
+        const NTSTATUS status = xsdk_audio_next_frame(25U, &out);
+        if (!NT_SUCCESS(status) || out == nullptr)
+            break;
+        for (unsigned i = 0; i < XSDK_AUDIO_FRAME_FLOATS; ++i)
+            out[i] = 0.0f;
+        for (unsigned i = 0; i < kAudioFrame; ++i) {
+            out[i] = g.audio_left[g.audio_read];
+            out[kAudioFrame + i] = g.audio_right[g.audio_read];
+            g.audio_read = (g.audio_read + 1U) % kAudioRingCapacity;
+            --g.audio_count;
+        }
+        xsdk_audio_queue_frame();
+    }
+    return frames;
+}
+
+void RETRO_CALLCONV audio_sample_callback(int16_t left, int16_t right)
+{
+    const int16_t sample[2] = { left, right };
+    (void)audio_sample_batch_callback(sample, 1U);
+}
+
+bool make_sram_path(char path[160])
+{
+    const int n = std::snprintf(path, 160U, "%s/%s.srm", g.save_dir, g.crc);
+    return n > 0 && n < 160;
+}
+
+bool make_state_path(unsigned slot, char path[192])
+{
+    if (slot >= kSaveSlots)
+        return false;
+    const int n = std::snprintf(path, 192U, "%s/%s_slot_%02u.state",
+                                g.state_dir, g.crc, slot);
+    return n > 0 && n < 192;
+}
+
+void load_sram()
+{
+    char path[160];
+    if (!make_sram_path(path))
+        return;
+    std::vector<uint8_t> bytes;
+    if (!read_file(path, bytes, 0x10000U))
+        return;
+
+    void *memory = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
+    const size_t capacity = retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
+    if (memory != nullptr && capacity > 0U) {
+        const size_t copy = bytes.size() < capacity ? bytes.size() : capacity;
+        std::memcpy(memory, bytes.data(), copy);
+        xsdk_log_write("GENESIS CORE: loaded SRAM (%u bytes)",
+                       static_cast<unsigned>(copy));
+    }
+}
+
+} // namespace
+
+bool gx_gpgx_initialize(void)
+{
+    if (g.initialized)
+        return true;
+    retro_set_environment(environment_callback);
+    retro_set_video_refresh(video_refresh_callback);
+    retro_set_audio_sample(nullptr);
+    retro_set_audio_sample_batch(audio_sample_batch_callback);
+    retro_set_input_poll(input_poll_callback);
+    retro_set_input_state(input_state_callback);
+    retro_init();
+    retro_set_controller_port_device(0U, RETRO_DEVICE_JOYPAD);
+    g.initialized = true;
+    xsdk_log_write("GENESIS CORE: initialized, libretro API %u", retro_api_version());
+    return true;
+}
+
+bool gx_gpgx_load_game(const char *rom_path, const char *crc32)
+{
+    if (!g.initialized || rom_path == nullptr)
+        return false;
+    if (g.loaded)
+        gx_gpgx_unload_game();
+
+    const size_t path_length = std::strlen(rom_path);
+    if (path_length == 0U || path_length >= sizeof(g.rom_path)) {
+        xsdk_log_write("GENESIS CORE: ROM path is too long or empty");
+        return false;
+    }
+    std::memcpy(g.rom_path, rom_path, path_length + 1U);
+    if (!safe_crc32(crc32, g.crc))
+        std::memcpy(g.crc, "UNKNOWN", sizeof("UNKNOWN"));
+
+    (void)ensure_directory(g.system_dir);
+    (void)ensure_directory(g.save_dir);
+    (void)ensure_directory(g.state_dir);
+
+    retro_game_info info{};
+    info.path = g.rom_path;
+    info.data = nullptr;
+    info.size = 0U;
+    info.meta = nullptr;
+    if (!retro_load_game(&info)) {
+        xsdk_log_write("GENESIS CORE: retro_load_game failed: %s", g.rom_path);
+        return false;
+    }
+    g.loaded = true;
+
+    retro_system_av_info av{};
+    retro_get_system_av_info(&av);
+    update_av_info(&av);
+    load_sram();
+
+    const NTSTATUS audio_status = xsdk_audio_open(XSDK_AUDIO_FRAMES_AHEAD_DEFAULT);
+    g.audio_open = NT_SUCCESS(audio_status);
+    if (!g.audio_open)
+        xsdk_log_write("GENESIS CORE: audio open failed 0x%08X",
+                       static_cast<unsigned>(audio_status));
+
+    xsdk_log_write("GENESIS CORE: loaded %s (%ux%u, %.2f Hz)",
+                   g.rom_path, av.geometry.base_width,
+                   av.geometry.base_height, g.fps);
+    return true;
+}
+
+void gx_gpgx_unload_game(void)
+{
+    if (!g.loaded)
+        return;
+    (void)gx_gpgx_save_sram();
+    if (g.audio_open) {
+        const NTSTATUS status = xsdk_audio_close();
+        if (!NT_SUCCESS(status))
+            xsdk_log_write("GENESIS CORE: audio close failed 0x%08X",
+                           static_cast<unsigned>(status));
+        g.audio_open = false;
+    }
+    retro_unload_game();
+    g.loaded = false;
+    g.audio_read = g.audio_write = g.audio_count = 0U;
+    g.audio_phase = 0.0;
+    g.joypad = 0;
+    g.left_trigger = g.right_trigger = 0U;
+    g.rom_path[0] = '\0';
+    if (g.video_ready)
+        xsdk_texture_free(&g.video);
+    g.video = {};
+    g.video_ready = false;
+    g.video_width = g.video_height = 0U;
+}
+
+void gx_gpgx_run_frame(void)
+{
+    if (g.loaded)
+        retro_run();
+}
+
+void gx_gpgx_reset(void)
+{
+    if (g.loaded)
+        retro_reset();
+}
+
+void gx_gpgx_set_input(uint16_t buttons, uint8_t left_trigger,
+                       uint8_t right_trigger)
+{
+    g.joypad = buttons;
+    g.left_trigger = left_trigger;
+    g.right_trigger = right_trigger;
+}
+
+bool gx_gpgx_is_active(void) { return g.loaded; }
+const XsdkTexture *gx_gpgx_video_texture(void) { return g.video_ready ? &g.video : nullptr; }
+uint32_t gx_gpgx_video_width(void) { return g.video_width; }
+uint32_t gx_gpgx_video_height(void) { return g.video_height; }
+float gx_gpgx_video_aspect(void) { return g.aspect; }
+float gx_gpgx_frame_rate(void) { return g.fps; }
+
+bool gx_gpgx_save_sram(void)
+{
+    if (!g.loaded)
+        return false;
+    void *memory = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
+    const size_t bytes = retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
+    if (memory == nullptr || bytes == 0U)
+        return true;
+    if (bytes > 0x10000U)
+        return false;
+
+    (void)ensure_directory(g.save_dir);
+    char path[160];
+    if (!make_sram_path(path) || !write_atomic(path, memory, bytes)) {
+        xsdk_log_write("GENESIS CORE: SRAM write failed");
+        return false;
+    }
+    return true;
+}
+
+bool gx_gpgx_save_state(unsigned slot)
+{
+    if (!g.loaded || slot >= kSaveSlots)
+        return false;
+    const size_t bytes = retro_serialize_size();
+    if (bytes == 0U || bytes > kMaximumSaveBytes)
+        return false;
+    std::vector<uint8_t> state(bytes);
+    if (!retro_serialize(state.data(), state.size()))
+        return false;
+
+    (void)ensure_directory(g.state_dir);
+    char path[192];
+    if (!make_state_path(slot, path) ||
+        !write_atomic(path, state.data(), state.size())) {
+        xsdk_log_write("GENESIS CORE: save state write failed (slot %u)", slot);
+        return false;
+    }
+    return true;
+}
+
+bool gx_gpgx_load_state(unsigned slot)
+{
+    if (!g.loaded || slot >= kSaveSlots)
+        return false;
+    const size_t expected = retro_serialize_size();
+    if (expected == 0U || expected > kMaximumSaveBytes)
+        return false;
+
+    char path[192];
+    if (!make_state_path(slot, path))
+        return false;
+    std::vector<uint8_t> state;
+    if (!read_file(path, state, kMaximumSaveBytes) || state.size() != expected)
+        return false;
+    return retro_unserialize(state.data(), state.size());
+}
+
+void gx_gpgx_shutdown(void)
+{
+    if (!g.initialized)
+        return;
+    gx_gpgx_unload_game();
+    retro_deinit();
+    g.initialized = false;
+    xsdk_log_write("GENESIS CORE: shutdown (audio dropped=%lu)",
+                   static_cast<unsigned long>(g.audio_dropped));
+}
