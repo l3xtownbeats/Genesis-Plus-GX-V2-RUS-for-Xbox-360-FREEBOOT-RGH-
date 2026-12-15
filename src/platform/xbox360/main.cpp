@@ -29,6 +29,7 @@ namespace {
 constexpr uint32_t kSplashMs = 1200;
 constexpr uint32_t kFrameTimeoutMs = 5000;
 constexpr uint32_t kClearArgb = 0xFF050B1E;
+constexpr uint32_t kFilterCount = GX_LIBRARY_FILTER_COUNT;
 constexpr char kConfigPath[] = "game:/config/genesis_pro.cfg";
 constexpr char kConfigTempPath[] = "game:/config/genesis_pro.cfg.tmp";
 
