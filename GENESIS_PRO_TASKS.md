@@ -230,3 +230,22 @@
 - [ ] Подтвердить shader pipeline на Xenos и измерить производительность.
 
 **Не закрывать release checklist до выполнения фактических console acceptance tests.**
+
+
+## 19. Первый успешный XEX build — 15 декабря 2026
+
+- [x] Получить успешный PowerPC XSDK compile/link/package.
+- [x] Проверить XEX на наличие и ненулевой размер.
+- [x] Проверить manifest и наличие 36 PNG assets в package.
+- [x] Загрузить GitHub artifact package ID 16910248336.
+- [ ] Подключить Genesis Plus GX core как статическую библиотеку и заменить launch stub.
+- [ ] Реализовать Libretro callbacks: environment, video, audio, input и game lifecycle.
+- [ ] Реализовать реальную загрузку ROM и запуск на Mega Drive / Master System / Game Gear / SG-1000.
+- [ ] Подключить SRAM, serialize/unserialize и 10 слотов save states.
+- [ ] Подключить Xenos texture loader для UI PNG assets или скомпилированного texture pack.
+- [ ] Подключить DDS фон и подтвердить визуальную сверку на консоли.
+- [ ] Привязать лёгкий CRT shader к игровому render pass; измерить время кадра.
+- [ ] Оптимизировать и измерить HQx/xBR/CRT-Royale/Mega Bezel; не включать несовместимые shader в release.
+- [ ] Протестировать запуск, длительную сессию, возврат в dashboard и файловые операции на реальной Xbox 360 FREEBOOT/RGH.
+
+**Статус:** первая XEX-сборка успешна; полный эмулятор и аппаратная приёмка остаются открытыми.
