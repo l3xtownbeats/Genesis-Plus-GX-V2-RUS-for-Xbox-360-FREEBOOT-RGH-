@@ -114,6 +114,7 @@ void draw_category(gx_library_menu* menu, gx_library_filter filter,
 
 MenuAction draw_library_menu(gx_library_menu* menu,
                              const XsdkTexture* background,
+                             const XsdkTexture* selected_cover,
                              MenuSettings* settings,
                              const char* status_text)
 {
@@ -186,8 +187,6 @@ MenuAction draw_library_menu(gx_library_menu* menu,
         if (game == nullptr)
             continue;
         const bool selected = i == menu->selected_visible_index;
-        if (selected)
-            ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.02f, 0.40f, 0.80f, 0.85f));
         ImGui::PushID(static_cast<int>(i));
         if (selected)
             ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.02f, 0.40f, 0.80f, 0.82f));
@@ -195,20 +194,36 @@ MenuAction draw_library_menu(gx_library_menu* menu,
             ImGuiSelectableFlags_SelectOnNav, ImVec2(layout.library_list.width, 34.0f));
         const ImVec2 row_min = ImGui::GetItemRectMin();
         const ImVec2 row_max = ImGui::GetItemRectMax();
+        ImDrawList* row_draw = ImGui::GetWindowDrawList();
+        const char* system_tag = "—";
+        switch (game->system) {
+        case GX_LIBRARY_SYSTEM_MEGA_DRIVE: system_tag = "MD"; break;
+        case GX_LIBRARY_SYSTEM_MASTER_SYSTEM: system_tag = "SMS"; break;
+        case GX_LIBRARY_SYSTEM_GAME_GEAR: system_tag = "GG"; break;
+        case GX_LIBRARY_SYSTEM_SG1000: system_tag = "SG-1000"; break;
+        case GX_LIBRARY_SYSTEM_UNKNOWN:
+        default: system_tag = "?"; break;
+        }
         if (selected) {
             const float pulse = 0.70f + 0.30f * static_cast<float>(
                 0.5 + 0.5 * std::sin(ImGui::GetTime() * 2.8));
-            draw->AddRect(row_min, row_max, IM_COL32(22, 192, 255,
+            row_draw->AddRect(row_min, row_max, IM_COL32(22, 192, 255,
                 static_cast<int>(220.0f * pulse)), 7.0f, 0, 2.0f);
-            draw->AddTriangleFilled(
+            row_draw->AddTriangleFilled(
                 ImVec2(row_min.x + 14.0f, row_min.y + 9.0f),
                 ImVec2(row_min.x + 14.0f, row_min.y + 25.0f),
                 ImVec2(row_min.x + 28.0f, row_min.y + 17.0f),
                 IM_COL32(255, 185, 35, 255));
         }
-        draw->AddText(ImVec2(row_min.x + 38.0f, row_min.y + 8.0f),
+        row_draw->PushClipRect(ImVec2(row_min.x + 36.0f, row_min.y + 2.0f),
+                               ImVec2(row_max.x - 54.0f, row_max.y - 2.0f), true);
+        row_draw->AddText(ImVec2(row_min.x + 38.0f, row_min.y + 8.0f),
             selected ? IM_COL32(255, 255, 255, 255) : IM_COL32(204, 216, 239, 235),
             game->title != nullptr ? game->title : "(untitled)");
+        row_draw->PopClipRect();
+        const ImVec2 tag_size = ImGui::CalcTextSize(system_tag);
+        row_draw->AddText(ImVec2(row_max.x - tag_size.x - 12.0f, row_min.y + 8.0f),
+                          IM_COL32(55, 190, 255, 255), system_tag);
         if (activated) {
             menu->selected_visible_index = i;
             action = MenuAction::LaunchRequested;
@@ -232,12 +247,24 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     draw_panel(draw, layout.selected_game_cover);
     set_cursor(layout.selected_game_panel, 18.0f, 14.0f);
     ImGui::TextColored(CYAN, "СЕЙЧАС ВЫБРАНО");
-    set_cursor(layout.selected_game_cover, 10.0f, 10.0f);
-    if (selected_game != nullptr) {
-        ImGui::TextColored(CYAN, "%s", gx_library_system_label(selected_game->system));
-        ImGui::TextDisabled("ПРЕВЬЮ ИГРЫ");
+    if (selected_game != nullptr && selected_cover != nullptr) {
+        const ImVec2 cover_min(layout.selected_game_cover.x + 4.0f,
+                               layout.selected_game_cover.y + 4.0f);
+        const ImVec2 cover_max(layout.selected_game_cover.x +
+                               layout.selected_game_cover.width - 4.0f,
+                               layout.selected_game_cover.y +
+                               layout.selected_game_cover.height - 4.0f);
+        draw->AddImage((ImTextureID)(intptr_t)selected_cover, cover_min, cover_max);
+        draw->AddRect(min_point(layout.selected_game_cover),
+                      max_point(layout.selected_game_cover),
+                      IM_COL32(55, 180, 255, 235), 4.0f, 0, 1.5f);
     } else {
-        ImGui::TextDisabled("ОБЛОЖКА НЕ ВЫБРАНА");
+        set_cursor(layout.selected_game_cover, 10.0f, 10.0f);
+        ImGui::TextDisabled(selected_game != nullptr
+            ? "ОБЛОЖКА НЕ НАЙДЕНА"
+            : "ОБЛОЖКА НЕ ВЫБРАНА");
+        if (selected_game != nullptr)
+            ImGui::TextDisabled("game:/covers/<CRC32>.dds");
     }
 
     if (selected_game != nullptr) {
