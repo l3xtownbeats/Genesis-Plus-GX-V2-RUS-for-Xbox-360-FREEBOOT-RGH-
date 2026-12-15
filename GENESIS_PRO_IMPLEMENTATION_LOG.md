@@ -64,3 +64,43 @@
 | XEX build и реальная Xbox 360 проверка | Не выполнено |
 
 Ни один каркас, статичный screenshot или desktop build не является доказательством готовности XEX. Закрытие — только после сборки, host tests и проверки на настоящей Xbox 360 FREEBOOT/RGH.
+
+
+## Дополнение — повторная проверка CI и аудит Xbox 360 skin
+
+### Host CI — результат исправления теста
+
+- Первый запуск скомпилировал оба модуля, но упал на некорректном assertion теста: снятая с выбора игра должна оставаться видимой в списке.
+- Тест исправлен: теперь он проверяет появление нового выбранного названия «Alex Kidd».
+- Повторный GitHub Actions run **49580220907 завершился SUCCESS**. Успешны оба compile step и оба test step: library_menu_test и library_menu_render_test.
+- Строгие флаги: -std=c99 -Wall -Wextra -Werror -pedantic.
+- Run: https://github.com/l3xtownbeats/Genesis-Plus-GX-V2-RUS-for-Xbox-360-FREEBOOT-RGH-/actions/runs/49580220907
+
+Это подтверждает только host-side модель/контракт рендеринга. Xenos compiler, XDK/XUI compiler, XEX build и тест на консоли этим CI не проверялись.
+
+### Дополнительные сведения из установленного пакета
+
+В каталоге media обнаружены:
+- rarch_scene_skin.xur — бинарная XUI сцена;
+- media/hd/rarch_main.xur, rarch_filebrowser.xur, rarch_settings.xur, rarch_quickmenu.xur и другие HD-сцены;
+- соответствующие SD-сцены в media/sd;
+- Screenshot_68.png, шрифт и XPR asset;
+- media/shaders содержит .cg, .cgp, .inc, включая nearest.cgp, bilinear.cgp, scanline.cg, new-xbr.cg, crt-royale-ntsc-320px-composite.cgp, HQx/xBR и другие пресеты.
+
+Сигнатура первых четырёх байт основного skin — XUIB; ресурс бинарный, не редактируемый текстовый файл. В retroarch.cfg текущая конфигурация использует stock.cg как основной/второй shader, FBO scale 2×, smooth filtering, aspect 1.7778 и viewport 1280×720. menu_texture_path пустой. custom_bgm_enable включён в исходном cfg; его не меняли.
+
+**Вывод:** имеющийся пакет работает через XUI/XUR scenes и Cg shader files. Предложенные GLSL/SPIR-V файлы и Vulkan pipeline нельзя просто положить в media/shaders и ожидать, что текущий default.xex их загрузит. XUR нельзя безопасно редактировать как обычный XML/PNG: нужны исходники XUI и поддерживаемый Xbox UI Tool/XDK или отдельный frontend/XEX.
+
+### Защита исходной V2
+
+- Каталог содержит default.xex и пользовательские каталоги ROM/SRAM/Save States.
+- Git metadata в каталоге отсутствует.
+- Ни default.xex, ни rarch_scene_skin.xur, retroarch.cfg, roms, savefiles или savestates не изменялись.
+- Следующая операция на HOME-PC — только проверка наличия XUI compiler/XDK и создание отдельного staging-каталога после read-only аудита; никаких замен текущих XEX/XUR без резервной копии и проверки.
+
+### Следующие шаги
+
+1. Проверить наличие XUI compiler/XDK на HOME-PC; текущий результат этой проверки пока не получен.
+2. Определить, есть ли исходники XUI для имеющихся XUR-сцен. Если нет — не пытаться редактировать бинарный XUR наугад.
+3. Дальше выбрать между воспроизводимой XUI skin-сборкой для текущего XEX и отдельным GENESIS PRO XEX на xsdk/Xenos/imgui-xenon.
+4. Перенести renderer callbacks в выбранный реальный backend и сделать первый экран на консоли.
