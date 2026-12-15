@@ -44,7 +44,7 @@ jobs:
         run: |
           set -o pipefail
           if [ ! -x "$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-gcc" ]; then
-            PREFIX="$HOME/xsdk-gcc" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS="$(nproc)" "$HOME/xsdk/tools/toolchain/build.sh" 2>&1 | tee "$RUNNER_TEMP/toolchain.log"
+            PREFIX="$HOME/xsdk-gcc" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS="$(nproc)" bash "$HOME/xsdk/tools/toolchain/build.sh" 2>&1 | tee "$RUNNER_TEMP/toolchain.log"
           else
             echo "Restored cached powerpc-xsdk-elf toolchain"
           fi
