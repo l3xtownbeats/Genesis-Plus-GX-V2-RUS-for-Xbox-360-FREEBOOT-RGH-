@@ -36,13 +36,13 @@ target_include_directories(genesis_pro PRIVATE ../src "${GENESIS_PRO_IMGUI_DIR}"
 target_link_libraries(genesis_pro PRIVATE genesis_pro_imgui)
 target_compile_options(genesis_pro PRIVATE -Wall -Wextra)
 
-# Compile every console shader through glslang -> SPIR-V -> xost -> Xenos microcode.
+# Only compile shaders that fit the Xenos pixel-register budget.
+# Heavy CRT-Royale / Mega Bezel source files stay experimental until
+# optimized and measured below the hardware's 64-register limit.
 xsdk_add_shaders(genesis_pro
     shaders/fullscreen.vert
-    shaders/crt_royale_single.frag
+    shaders/crt_light_single.frag
     shaders/bilinear_pre.frag
-    shaders/mbezel_pre.frag
-    shaders/mbezel_final.frag
 )
 
 xsdk_add_xex(genesis_pro TITLE_ID 0x4750524F NAME "GENESIS PRO" VERSION 0.1.0.0)
