@@ -22,4 +22,4 @@ Build from the repository root in Linux:
 
 Runtime scans game:/roms recursively. Supported file extensions are .md, .gen, .smd, .sms, .gg, .sg and generic .bin (shown with unknown system until inspected). ZIP, CUE, Mega CD and 32X are not enabled.
 
-The menu is a real XEX frontend layer, but this target does not yet link Genesis Plus GX. Launch requests therefore report that the core is unavailable; save states, SRAM, video/audio settings application and the game overlay are placeholders awaiting core integration.
+The menu is a real XEX frontend layer, but Cyrillic font coverage still needs a licensed font asset to be supplied and verified. This target does not yet link Genesis Plus GX. Launch requests therefore report that the core is unavailable; save states, SRAM, video/audio settings application and the game overlay are placeholders awaiting core integration.

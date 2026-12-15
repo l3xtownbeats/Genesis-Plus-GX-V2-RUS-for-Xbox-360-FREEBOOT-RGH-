@@ -1,5 +1,6 @@
 #include "menu/library_menu_imgui.hpp"
 
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 
@@ -196,7 +197,7 @@ MenuAction draw_library_menu(gx_library_menu* menu,
         const ImVec2 row_max = ImGui::GetItemRectMax();
         if (selected) {
             const float pulse = 0.70f + 0.30f * static_cast<float>(
-                0.5 + 0.5 * sin(ImGui::GetTime() * 2.8));
+                0.5 + 0.5 * std::sin(ImGui::GetTime() * 2.8));
             draw->AddRect(row_min, row_max, IM_COL32(22, 192, 255,
                 static_cast<int>(220.0f * pulse)), 7.0f, 0, 2.0f);
             draw->AddTriangleFilled(

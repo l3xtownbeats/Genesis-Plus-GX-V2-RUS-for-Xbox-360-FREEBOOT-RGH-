@@ -52,8 +52,8 @@
 |---|---|
 | Макет и отдельная космическая панорама найдены | Выполнено |
 | V2 каталог проверен, оставлен без изменений | Выполнено |
-| Модель UI и safe-area layout | Код добавлен, тест есть |
-| ROM scanner + CRC32 | Код добавлен, тест есть |
+| Модель UI и safe-area layout | Код добавлен; host test PASS |
+| ROM scanner + CRC32 | Код добавлен; CRC32/nested scan host test PASS |
 | ImGui-XSDK renderer / XEX entry | Код добавлен, XEX build не проверен |
 | DDS DXT1 background loader | Код добавлен, binary asset и console test ещё нужны |
 | Genesis Plus GX static core | Не выполнено |

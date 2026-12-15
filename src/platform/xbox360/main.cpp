@@ -83,6 +83,7 @@ int main()
     uint16_t previous_buttons = 0;
     bool previous_overlay_combo = false;
     bool overlay_open = false;
+    const bool game_active = false; // becomes true when the static core adapter is linked
     bool running = true;
 
     while (running) {
@@ -113,7 +114,7 @@ int main()
             const bool overlay_combo =
                 (buttons & INPUT_GAMEPAD_LEFT_THUMB) != 0U &&
                 (buttons & INPUT_GAMEPAD_RIGHT_THUMB) != 0U;
-            if (overlay_combo && !previous_overlay_combo)
+            if (game_active && overlay_combo && !previous_overlay_combo)
                 overlay_open = !overlay_open;
             previous_overlay_combo = overlay_combo;
 

@@ -1,3 +1,4 @@
+#define _XOPEN_SOURCE 700
 #include "rom_scanner.h"
 
 #include <ctype.h>
