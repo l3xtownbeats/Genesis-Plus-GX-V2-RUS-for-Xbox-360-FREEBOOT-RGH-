@@ -195,3 +195,19 @@
 - [ ] Сделать отдельный screenshot/preview реального Xenos-rendered меню и сравнить с эталоном.
 - [ ] Проверить русскую типографику и заменить текстовые заглушки SEGA/XBOX 360 на легальные/подтверждённые графические assets.
 - [ ] Оставить все демонстрационные данные эталонного изображения вне runtime.
+
+
+## 17. Modular UI asset pack — 15 December 2026
+
+- [x] Generate transparent glass panel and cover-frame PNGs.
+- [x] Generate active selection row and active/idle category tabs.
+- [x] Generate A/B/X/Y badges and LS/RS/LB/RB/L3/R3/START/BACK keycaps.
+- [x] Generate menu icons and ready/warning/unknown/error indicators.
+- [x] Include approved screenshot reference, README and per-file SHA-256 manifest in the local ZIP.
+- [x] Visually inspect the assembled preview sheet.
+- [ ] Import modular PNGs into `assets/ui/` in the project repository; keep the full mockup in `assets/reference/`.
+- [ ] Add/verify Xenos/XSDK PNG texture loader, alpha blending and texture lifetime handling.
+- [ ] Wire UI assets into ImGui-XSDK renderer without hardcoding dynamic text or ROM metadata into images.
+- [ ] Verify package copy beside the standalone XEX and smoke-test assets on actual Xbox 360 hardware.
+
+**Current truth:** generated local asset pack exists; repository/runtime integration and console validation remain pending.
