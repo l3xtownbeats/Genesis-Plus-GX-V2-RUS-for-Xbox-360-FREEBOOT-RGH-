@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -50,10 +52,6 @@ constexpr uint16_t kPhysicalButtonMasks[] = {
     INPUT_GAMEPAD_DPAD_LEFT, INPUT_GAMEPAD_DPAD_RIGHT,
     INPUT_GAMEPAD_LEFT_SHOULDER, INPUT_GAMEPAD_RIGHT_SHOULDER,
     INPUT_GAMEPAD_LEFT_THUMB, INPUT_GAMEPAD_RIGHT_THUMB
-};
-constexpr const char* kPhysicalButtonLabels[] = {
-    "A", "B", "X", "Y", "BACK", "START", "UP", "DOWN",
-    "LEFT", "RIGHT", "LB", "RB", "L3", "R3"
 };
 
 int parse_config_int(const char* value, int minimum, int maximum, int fallback)

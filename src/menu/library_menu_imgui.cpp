@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 
 #include "imgui.h"
 #include "core/genesis_plus_gx_host.h"
