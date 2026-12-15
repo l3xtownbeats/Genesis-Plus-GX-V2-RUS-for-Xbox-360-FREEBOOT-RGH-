@@ -1,0 +1,34 @@
+name: GENESIS PRO menu model tests
+
+on:
+  push:
+    branches:
+      - feature/genesis-pro-roadmap-20261215
+    paths:
+      - "src/menu/**"
+      - "tests/library_menu*_test.c"
+      - ".github/workflows/genesis-pro-menu-tests.yml"
+  pull_request:
+    paths:
+      - "src/menu/**"
+      - "tests/library_menu*_test.c"
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile library menu model tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic \
+            -Isrc/menu src/menu/library_menu.c tests/library_menu_test.c \
+            -o /tmp/library_menu_test
+      - name: Run library menu model tests
+        run: /tmp/library_menu_test
+      - name: Compile menu renderer contract tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic \
+            -Isrc/menu src/menu/library_menu.c src/menu/library_menu_render.c \
+            tests/library_menu_render_test.c -lm -o /tmp/library_menu_render_test
+      - name: Run menu renderer contract tests
+        run: /tmp/library_menu_render_test
