@@ -13,6 +13,9 @@ on:
       - "src/menu/**"
       - "tests/library_menu*_test.c"
 
+permissions:
+  contents: write
+
 jobs:
   host-tests:
     runs-on: ubuntu-latest
@@ -20,15 +23,46 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile library menu model tests
         run: |
+          set +e
           cc -std=c99 -Wall -Wextra -Werror -pedantic \
             -Isrc/menu src/menu/library_menu.c tests/library_menu_test.c \
-            -o /tmp/library_menu_test
+            -o /tmp/library_menu_test > /tmp/model-compile.log 2>&1
+          status=$?
+          cat /tmp/model-compile.log
+          exit $status
       - name: Run library menu model tests
         run: /tmp/library_menu_test
       - name: Compile menu renderer contract tests
         run: |
+          set +e
           cc -std=c99 -Wall -Wextra -Werror -pedantic \
             -Isrc/menu src/menu/library_menu.c src/menu/library_menu_render.c \
-            tests/library_menu_render_test.c -lm -o /tmp/library_menu_render_test
+            tests/library_menu_render_test.c -lm -o /tmp/library_menu_render_test \
+            > /tmp/renderer-compile.log 2>&1
+          status=$?
+          cat /tmp/renderer-compile.log
+          exit $status
       - name: Run menu renderer contract tests
         run: /tmp/library_menu_render_test
+      - name: Persist failure diagnostics
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "# GENESIS PRO CI diagnostics"
+            echo
+            echo "Run: ${GITHUB_RUN_ID}"
+            echo "Commit: ${GITHUB_SHA}"
+            echo
+            echo "## Library model compile"
+            cat /tmp/model-compile.log 2>/dev/null || true
+            echo
+            echo "## Renderer compile"
+            cat /tmp/renderer-compile.log 2>/dev/null || true
+          } > GENESIS_PRO_CI_REPORT.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add GENESIS_PRO_CI_REPORT.md
+          git commit -m "Record GENESIS PRO menu CI diagnostics" || exit 0
+          git push origin "HEAD:${GITHUB_REF_NAME}"
