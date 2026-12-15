@@ -1,0 +1,53 @@
+{
+  "project": "GENESIS PRO",
+  "style": "Premium Glass 3D UI",
+  "grid": {
+    "columns": 9,
+    "rows": 4
+  },
+  "assets": [
+    "home",
+    "profile",
+    "back",
+    "forward",
+    "close",
+    "search",
+    "send",
+    "night_mode",
+    "location",
+    "settings",
+    "microphone",
+    "history",
+    "edit",
+    "lock",
+    "unlock",
+    "call",
+    "refresh",
+    "sparkles",
+    "grid",
+    "security",
+    "messages",
+    "play",
+    "sort",
+    "favorite",
+    "brightness",
+    "more",
+    "upload_arrow",
+    "sliders",
+    "bookmark",
+    "notifications",
+    "confirm",
+    "add",
+    "warning",
+    "delete",
+    "share",
+    "alert"
+  ],
+  "interaction_states": [
+    "idle",
+    "focused",
+    "pressed",
+    "disabled"
+  ],
+  "asset_pack": "GENESIS_PRO_Premium_Glass_3D_UI_Assets.zip"
+}
