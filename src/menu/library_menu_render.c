@@ -68,7 +68,9 @@ static void gx_draw_filter_chips(const gx_library_menu *menu,
         GX_LIBRARY_FILTER_GAME_GEAR,
         GX_LIBRARY_FILTER_SG1000
     };
-    static const float widths[] = { 0.078f, 0.050f, 0.060f, 0.048f, 0.110f };
+    /* Relative tab widths follow the approved screenshot; the older
+       values left most of the category rail unused. */
+    static const float widths[] = { 0.19f, 0.12f, 0.15f, 0.12f, 0.22f };
     float x = layout->library_categories.x;
     size_t i;
 
