@@ -33,3 +33,5 @@ jobs:
         run: python -m pip install --disable-pip-version-check Pillow
       - name: Test Xenos DDS background preparation
         run: python -m unittest discover -s tests -p "test_prepare_background.py" -v
+      - name: Test transparent UI PNG asset generator
+        run: python -m unittest discover -s tests -p "test_generate_ui_assets.py" -v
