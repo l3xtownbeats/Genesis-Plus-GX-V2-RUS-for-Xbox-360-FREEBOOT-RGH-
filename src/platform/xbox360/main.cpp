@@ -61,6 +61,8 @@ int main()
     }
 
     gx_xbox360_background background{};
+    gx_xbox360_background selected_cover{};
+    char loaded_cover_path[1024] = {};
     if (!gx_xbox360_background_load(&background, "assets/background/menu_background.dds"))
         xsdk_log_write("GENESIS PRO: DDS background unavailable; UI fallback background will be used");
 
@@ -129,8 +131,27 @@ int main()
         ImGui_ImplXsdk_NewFrame(width, height);
         ImGui::NewFrame();
 
+        const gx_library_game* game_for_cover = gx_library_menu_selected_game(&menu);
+        const char* next_cover_path = game_for_cover != nullptr
+            ? game_for_cover->cover_path : nullptr;
+        if (next_cover_path != nullptr && next_cover_path[0] != '\0') {
+            if (std::strcmp(loaded_cover_path, next_cover_path) != 0) {
+                gx_xbox360_background_free(&selected_cover);
+                std::snprintf(loaded_cover_path, sizeof(loaded_cover_path), "%s",
+                              next_cover_path);
+                if (!gx_xbox360_background_load(&selected_cover, loaded_cover_path))
+                    xsdk_log_write("GENESIS PRO: cover unavailable: %s", loaded_cover_path);
+            }
+        } else if (loaded_cover_path[0] != '\0') {
+            gx_xbox360_background_free(&selected_cover);
+            loaded_cover_path[0] = '\0';
+        }
+
         const gx_imgui::MenuAction action = gx_imgui::draw_library_menu(
-            &menu, background.ready ? &background.texture : nullptr, &settings, status_text);
+            &menu,
+            background.ready ? &background.texture : nullptr,
+            selected_cover.ready ? &selected_cover.texture : nullptr,
+            &settings, status_text);
         if (action == gx_imgui::MenuAction::LaunchRequested) {
             const gx_library_game* game = gx_library_menu_selected_game(&menu);
             if (game != nullptr) {
@@ -164,6 +185,7 @@ int main()
 
     xsdk_present_close();
     gx_rom_library_destroy(&library);
+    gx_xbox360_background_free(&selected_cover);
     gx_xbox360_background_free(&background);
     ImGui_ImplXsdk_Shutdown();
     ImGui::DestroyContext();
