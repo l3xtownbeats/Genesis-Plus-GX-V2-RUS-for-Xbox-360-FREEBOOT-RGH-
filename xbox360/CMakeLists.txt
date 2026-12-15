@@ -45,6 +45,7 @@ target_compile_definitions(genesis_pro_imgui PUBLIC IMGUI_DISABLE_DEFAULT_SHELL_
 add_executable(genesis_pro
     ../src/platform/xbox360/main.cpp
     ../src/core/genesis_plus_gx_static.cpp
+    ../src/core/genesis_plus_gx_host.cpp
     ../src/platform/xbox360/background_dds.cpp
     ../src/menu/library_menu.c
     ../src/menu/library_menu_imgui.cpp
