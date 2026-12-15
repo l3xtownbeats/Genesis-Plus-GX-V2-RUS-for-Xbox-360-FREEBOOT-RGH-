@@ -17,15 +17,16 @@ on:
       - ".github/workflows/genesis-pro-xbox360-build.yml"
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: genesis-pro-xbox360-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   xex-build:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    concurrency:
-      group: genesis-pro-xbox360-build
-      cancel-in-progress: false
     steps:
       - name: Checkout GENESIS PRO
         uses: actions/checkout@v4
@@ -78,25 +79,15 @@ jobs:
           path: build/xbox360/genesis_pro.xex
           if-no-files-found: error
           retention-days: 30
-      - name: Persist XEX build diagnostics on failure
+      - name: Upload XEX build diagnostics
         if: failure()
-        run: |
-          {
-            echo "# GENESIS PRO XEX build diagnostics"
-            echo
-            echo "Run: ${GITHUB_RUN_ID}"
-            echo "Commit: ${GITHUB_SHA}"
-            echo
-            for f in "$RUNNER_TEMP/toolchain.log" "$RUNNER_TEMP/xsdk.log" "$RUNNER_TEMP/configure.log" "$RUNNER_TEMP/build.log"; do
-              if [ -f "$f" ]; then
-                echo "## $f"
-                tail -n 160 "$f"
-                echo
-              fi
-            done
-          } > GENESIS_PRO_XEX_BUILD_REPORT.md
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add GENESIS_PRO_XEX_BUILD_REPORT.md
-          git commit -m "Record GENESIS PRO XEX build diagnostics" || exit 0
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-pro-xex-build-logs
+          path: |
+            ${{ runner.temp }}/toolchain.log
+            ${{ runner.temp }}/xsdk.log
+            ${{ runner.temp }}/configure.log
+            ${{ runner.temp }}/build.log
+          if-no-files-found: warn
+          retention-days: 14
