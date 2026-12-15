@@ -309,3 +309,23 @@
 - [x] Extend host regression test for Xenon no-mmap branch and patch idempotence.
 - [ ] Confirm static core helper sources compile with XSDK.
 - [ ] Confirm XEX link succeeds with static Genesis Plus GX archive.
+
+
+## 25. Libretro runtime host и запуск игр
+
+- [x] Создать Xbox host adapter с environment/video/audio/input callback registration.
+- [x] Добавить core lifecycle calls: init/load/run/reset/unload/deinit.
+- [x] Передавать ROM path и CRC32 из library selection в `retro_load_game`.
+- [x] Создать Xenos texture для кадров ядра и отображать game frame в frontend.
+- [x] Передавать D-pad/face/shoulder/trigger/thumb-click input в joypad API.
+- [x] Добавить resampling 44.1→48 kHz и XSDK audio frame queue.
+- [x] Добавить SRAM persistence и 10 serialize/unserialize slots с atomic temp-file write.
+- [x] Подключить игровые команды overlay: Resume/Reset/Save/Load/Save SRAM/Return.
+- [ ] Успешно скомпилировать и связать host adapter в XEX CI.
+- [ ] Исправить ошибки компиляции/линковки и host tests по результатам CI.
+- [ ] Проверить фактическую загрузку ROM, кадровый вывод, ввод и звук.
+- [ ] Проверить SRAM и все 10 слотов на перезапуск приложения.
+- [ ] Проверить L3+R3 overlay на геймпаде.
+- [ ] Провести smoke test на реальной Xbox 360 FREEBOOT/RGH.
+
+**Текущий статус:** реализация host adapter закоммичена; CI run 49612335773 выполняется. Ни один hardware acceptance пункт пока не закрыт.
