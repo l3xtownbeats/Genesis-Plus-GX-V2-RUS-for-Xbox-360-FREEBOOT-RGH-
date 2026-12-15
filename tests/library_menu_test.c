@@ -77,15 +77,26 @@ static void test_reference_layout_and_safe_area(void)
     assert(layout.canvas.width <= 1280.0f);
     assert(layout.canvas.height <= 720.0f);
     assert(layout.library_panel.x < layout.selected_game_panel.x);
-    assert(layout.library_panel.width > layout.canvas.width * 0.47f);
-    assert(layout.selected_game_panel.width > layout.canvas.width * 0.42f);
-    assert(layout.library_panel.x + layout.library_panel.width <
-           layout.selected_game_panel.x);
+    assert(layout.library_panel.width > layout.canvas.width * 0.38f);
+    assert(layout.library_panel.width < layout.canvas.width * 0.40f);
+    assert(layout.library_panel.height > layout.canvas.height * 0.53f);
+    assert(layout.library_panel.height < layout.canvas.height * 0.56f);
+    assert(layout.selected_game_panel.width > layout.canvas.width * 0.31f);
+    assert(layout.selected_game_panel.width < layout.canvas.width * 0.33f);
+    assert(layout.selected_game_panel.height > layout.canvas.height * 0.70f);
+    assert(layout.selected_game_panel.height < layout.canvas.height * 0.73f);
+    assert(layout.selected_game_panel.x -
+           (layout.library_panel.x + layout.library_panel.width) >
+           layout.canvas.width * 0.15f);
     assert(layout.selected_game_cover.x >= layout.selected_game_panel.x);
     assert(layout.selected_game_cover.y >= layout.selected_game_panel.y);
-    assert(layout.selected_game_cover.width > layout.canvas.width * 0.36f);
+    assert(layout.selected_game_cover.width > layout.canvas.width * 0.26f);
+    assert(layout.selected_game_cover.x + layout.selected_game_cover.width <
+           layout.selected_game_panel.x + layout.selected_game_panel.width);
     assert(layout.controller_hints.y + layout.controller_hints.height
            <= layout.canvas.y + layout.canvas.height + 0.1f);
+    assert(layout.controller_hints.width > layout.canvas.width * 0.95f);
+    assert(layout.controller_hints.height > layout.canvas.height * 0.05f);
 
     assert(gx_main_menu_layout_compute(1280.0f, 960.0f,
                                        24.0f, 18.0f, &layout));
