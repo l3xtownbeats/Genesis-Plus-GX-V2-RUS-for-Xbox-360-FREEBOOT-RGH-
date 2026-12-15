@@ -31,7 +31,12 @@ jobs:
           cat /tmp/model-compile.log
           exit $status
       - name: Run library menu model tests
-        run: /tmp/library_menu_test
+        run: |
+          set +e
+          /tmp/library_menu_test > /tmp/model-test.log 2>&1
+          status=$?
+          cat /tmp/model-test.log
+          exit $status
       - name: Compile menu renderer contract tests
         run: |
           set +e
@@ -43,7 +48,12 @@ jobs:
           cat /tmp/renderer-compile.log
           exit $status
       - name: Run menu renderer contract tests
-        run: /tmp/library_menu_render_test
+        run: |
+          set +e
+          /tmp/library_menu_render_test > /tmp/renderer-test.log 2>&1
+          status=$?
+          cat /tmp/renderer-test.log
+          exit $status
       - name: Persist failure diagnostics
         if: failure()
         env:
@@ -60,6 +70,12 @@ jobs:
             echo
             echo "## Renderer compile"
             cat /tmp/renderer-compile.log 2>/dev/null || true
+            echo
+            echo "## Library model test"
+            cat /tmp/model-test.log 2>/dev/null || true
+            echo
+            echo "## Renderer contract test"
+            cat /tmp/renderer-test.log 2>/dev/null || true
           } > GENESIS_PRO_CI_REPORT.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
