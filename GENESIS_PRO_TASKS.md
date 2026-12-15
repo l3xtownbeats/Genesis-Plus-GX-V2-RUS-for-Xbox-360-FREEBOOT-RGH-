@@ -131,7 +131,7 @@
 - [x] Добавлена логика отрисовки композиции утверждённого меню в \`src/menu/library_menu_render.c\`.
 - [x] Добавлены fake-renderer tests в \`tests/library_menu_render_test.c\`.
 - [x] Добавлен GitHub Actions workflow \`.github/workflows/genesis-pro-menu-tests.yml\` с host compile и запуском тестов.
-- [ ] Проверить результат CI и устранить все предупреждения/ошибки.
+- [x] Проверить результат CI: run 49580220907 успешно скомпилировал и запустил оба host test binaries.
 - [ ] Подключить callbacks к Xenos/XDK и imgui-xenon; не использовать Vulkan/GLFW в XEX.
 - [ ] Подготовить отдельный чистый background asset; утверждённый full-menu PNG хранить только как reference.
 - [ ] Интегрировать меню в XEX и выполнить тест на реальной Xbox 360 FREEBOOT/RGH.
@@ -151,3 +151,19 @@
 - [ ] Интегрировать меню в XEX и выполнить тест на реальной Xbox 360 FREEBOOT/RGH.
 
 **Важно:** четыре отмеченных пункта означают наличие исходников/настроенных проверок в репозитории, но не подтверждают компиляцию, Xenos-рендеринг или готовность XEX.
+
+
+## 11. Аудит существующего Xbox 360 runtime-пакета — 15 декабря 2026
+
+Проверена папка C:\Users\L3XTOWN\Desktop\Genesis Plus GX V2 RUS XBOX360 в режиме read-only.
+
+- [x] Установлено, что папка содержит runtime-пакет с default.xex, а не Git checkout исходников.
+- [x] Инвентаризированы основные каталоги media, roms, system, savefiles, savestates.
+- [x] Подтверждены бинарная XUI/XUR сцена и отдельные HD/SD UI scenes.
+- [x] Найдены уже присутствующие Cg/CgP шейдеры: nearest, bilinear, scanline, xBR, HQx и CRT-Royale resources.
+- [ ] Проверить наличие Xbox UI Tool/XUI compiler и исходников XUI на HOME-PC.
+- [ ] Сопоставить имеющиеся XUR scene names/IDs с возможностями runtime; не менять бинарные XUR наугад.
+- [ ] Сохранить архивную копию перед любыми изменениями установленного пакета.
+- [ ] Выбрать подтверждённый backend для нового меню: XUI skin для существующего runtime либо отдельный XEX на xsdk/Xenos/imgui-xenon.
+
+**Никакие файлы установленной V2 не изменялись.** Наличие Cg/CgP shaders в пакете не означает поддержку GLSL/SPIR-V; shader pipeline должен соответствовать текущему XEX/backend.
