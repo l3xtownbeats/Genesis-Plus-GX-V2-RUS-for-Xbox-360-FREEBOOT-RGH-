@@ -14,7 +14,6 @@ static const gx_menu_color C_CYAN_DIM = { 0.08f, 0.36f, 0.68f, 0.70f };
 static const gx_menu_color C_WHITE = { 0.91f, 0.94f, 1.00f, 1.00f };
 static const gx_menu_color C_MUTED = { 0.62f, 0.71f, 0.88f, 0.92f };
 static const gx_menu_color C_GOLD = { 1.00f, 0.61f, 0.06f, 1.00f };
-static const gx_menu_color C_GREEN = { 0.04f, 0.94f, 0.46f, 1.00f };
 
 static gx_menu_rect gx_rect(float x, float y, float w, float h)
 {
