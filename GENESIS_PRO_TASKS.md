@@ -167,3 +167,19 @@
 - [ ] Выбрать подтверждённый backend для нового меню: XUI skin для существующего runtime либо отдельный XEX на xsdk/Xenos/imgui-xenon.
 
 **Никакие файлы установленной V2 не изменялись.** Наличие Cg/CgP shaders в пакете не означает поддержку GLSL/SPIR-V; shader pipeline должен соответствовать текущему XEX/backend.
+
+
+## 15. Approved screenshot as the fixed UI baseline
+
+- [x] Lock the left/right panel proportions to the approved 16:9 composition.
+- [x] Widen the left library panel and selected-game details card.
+- [x] Enlarge the game cover preview and preserve title + system/region/revision/CRC metadata rows.
+- [x] Use translucent glass fills, cyan outlines and a gold selected-row pointer.
+- [x] Show system tags (MD/SMS/GG/SG-1000) for each ROM entry.
+- [x] Add colored A/B button badges and LS/L3/R3/LB/RB keycaps in the bottom bar.
+- [x] Remove diagnostic prose from the visual settings area.
+- [x] Extend host layout tests to assert panel widths, separation and cover containment.
+- [x] Host test workflows on commit 377fe66: menu tests SUCCESS; host tests SUCCESS.
+- [ ] Finish the XEX build and inspect the result on actual 1280x720 Xenos output.
+- [ ] Supply a Cyrillic font asset with a verified license and verify every Russian string on console.
+- [ ] Bind settings controls to working core/video/audio modules; do not display fake READY state.
