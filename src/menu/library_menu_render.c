@@ -15,7 +15,6 @@ static const gx_menu_color C_WHITE = { 0.91f, 0.94f, 1.00f, 1.00f };
 static const gx_menu_color C_MUTED = { 0.62f, 0.71f, 0.88f, 0.92f };
 static const gx_menu_color C_GOLD = { 1.00f, 0.61f, 0.06f, 1.00f };
 static const gx_menu_color C_GREEN = { 0.04f, 0.94f, 0.46f, 1.00f };
-static const gx_menu_color C_RED = { 1.00f, 0.24f, 0.32f, 1.00f };
 
 static gx_menu_rect gx_rect(float x, float y, float w, float h)
 {
@@ -270,8 +269,6 @@ static void gx_draw_selected_game(const gx_library_menu *menu,
              (unsigned long)game->save_state_count,
              game->has_sram ? "YES" : "NO");
     r = layout->launch_status;
-    if (ops->draw_rect != NULL && game->launch_state == GX_LIBRARY_LAUNCH_READY)
-        ops->draw_rect(ctx, &gx_rect(0,0,0,0), C_GREEN, C_GREEN, 0, 0, 0);
     gx_text(ops, ctx, &r, state_text, GX_MENU_TEXT_MUTED,
             GX_MENU_ALIGN_LEFT, 0.70f);
     r.y += r.height * 0.55f;
