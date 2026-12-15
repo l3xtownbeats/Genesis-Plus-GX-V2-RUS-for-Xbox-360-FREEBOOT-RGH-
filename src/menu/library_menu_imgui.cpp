@@ -20,7 +20,8 @@ const ImVec4 CYAN(0.20f, 0.82f, 1.00f, 1.00f);
 const ImVec4 GOLD(1.00f, 0.72f, 0.12f, 1.00f);
 const ImVec4 GREEN(0.08f, 0.98f, 0.48f, 1.00f);
 const ImVec4 TEXT(0.91f, 0.94f, 1.00f, 1.00f);
-const ImVec4 MUTED(0.64f, 0.73f, 0.88f, 1.00f);\nconst ImVec4 XBOX_GREEN(0.32f, 0.88f, 0.24f, 1.00f);
+const ImVec4 MUTED(0.64f, 0.73f, 0.88f, 1.00f);
+const ImVec4 XBOX_GREEN(0.32f, 0.88f, 0.24f, 1.00f);
 
 ImVec2 min_point(const gx_menu_rect& rect)
 {
@@ -162,7 +163,7 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     ImGui::TextColored(TEXT, "360");
 
     set_cursor(layout.library_panel, 20.0f, 16.0f);
-    const ImVec2 dpad_center(layout.library_panel.x + 12.0f,
+    const ImVec2 dpad_center(layout.library_panel.x + 38.0f,
                              layout.library_panel.y + 28.0f);
     draw->AddRect(ImVec2(dpad_center.x - 5.0f, dpad_center.y - 15.0f),
                   ImVec2(dpad_center.x + 5.0f, dpad_center.y + 15.0f),
@@ -170,7 +171,7 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     draw->AddRect(ImVec2(dpad_center.x - 15.0f, dpad_center.y - 5.0f),
                   ImVec2(dpad_center.x + 15.0f, dpad_center.y + 5.0f),
                   IM_COL32(72, 198, 255, 235), 2.0f, 0, 1.5f);
-    ImGui::SetCursorScreenPos(ImVec2(layout.library_panel.x + 42.0f,
+    ImGui::SetCursorScreenPos(ImVec2(layout.library_panel.x + 82.0f,
                                      layout.library_panel.y + 16.0f));
     ImGui::TextColored(CYAN, "БИБЛИОТЕКА ИГР");
 
