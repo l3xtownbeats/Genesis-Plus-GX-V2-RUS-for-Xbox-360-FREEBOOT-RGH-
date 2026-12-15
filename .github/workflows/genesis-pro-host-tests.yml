@@ -1,0 +1,27 @@
+name: GENESIS PRO host tests
+
+on:
+  push:
+    branches:
+      - feature/genesis-pro-roadmap-20261215
+    paths:
+      - "src/menu/**"
+      - "src/library/**"
+      - "tests/**"
+      - ".github/workflows/genesis-pro-host-tests.yml"
+  pull_request:
+    branches:
+      - feature/genesis-pro-roadmap-20261215
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure host tests
+        run: cmake -S tests -B build/host-tests -DCMAKE_BUILD_TYPE=Release
+      - name: Build host tests
+        run: cmake --build build/host-tests --parallel 2
+      - name: Run host tests
+        run: ctest --test-dir build/host-tests --output-on-failure
