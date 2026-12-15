@@ -9,6 +9,7 @@
 #include "menu/library_menu.h"
 #include "library/rom_scanner.h"
 #include "platform/xbox360/background_dds.hpp"
+#include "core/genesis_plus_gx_static.h"
 
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
@@ -26,6 +27,9 @@ constexpr uint32_t kFilterCount = GX_LIBRARY_FILTER_COUNT;
 int main()
 {
     xsdk_log_write("GENESIS PRO: boot");
+    const unsigned core_api = gx_genesis_plus_gx_linked_api_version();
+    xsdk_log_write("GENESIS PRO: static Genesis Plus GX archive linked; libretro API %u",
+                   core_api);
     const NTSTATUS splash = xsdk_splash_show(kSplashMs);
     if (!NT_SUCCESS(splash))
         xsdk_log_write("GENESIS PRO: splash failed 0x%08X", static_cast<unsigned>(splash));
@@ -80,7 +84,7 @@ int main()
     gx_library_menu_init(&menu, library.games, library.game_count);
     gx_imgui::MenuSettings settings{};
     const char* status_text = scan_ok
-        ? "Библиотека загружена. Core integration ещё не подключена."
+        ? "Библиотека загружена. Инициализация игрового адаптера ещё впереди."
         : "Создайте каталог roms рядом с XEX и добавьте ROM-файлы.";
 
     uint16_t previous_buttons = 0;
@@ -163,7 +167,7 @@ int main()
         if (action == gx_imgui::MenuAction::LaunchRequested) {
             const gx_library_game* game = gx_library_menu_selected_game(&menu);
             if (game != nullptr) {
-                xsdk_log_write("GENESIS PRO: launch requested, but core is not linked: %s",
+                xsdk_log_write("GENESIS PRO: launch requested; static core is linked, but ROM lifecycle adapter is not wired: %s",
                                game->rom_path != nullptr ? game->rom_path : "(null)");
             }
         }

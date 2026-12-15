@@ -266,3 +266,17 @@ Workflow run `49597700208` завершился на CMake configure: после
 - A real Xbox 360 FREEBOOT/RGH boot test is still required.
 
 The downloaded local ZIP and extracted XEX are delivery copies of this artifact, not evidence of console execution.
+
+
+## 20. Статическое ядро Genesis Plus GX — интеграция начата
+
+- Upstream закреплён на commit `51348f65738b0c75f4b8b4488fbc67645e3769af` из `libretro/Genesis-Plus-GX`.
+- Используется официальный Xenon target из `Makefile.libretro`: `genesis_plus_gx_libretro_xenon360.a`.
+- Добавлен Git submodule и сохранена полная upstream-лицензия `LICENSE.txt` с bundled component notices.
+- XEX workflow собирает архив через upstream `platform=xenon`, используя PowerPC XSDK `CC/CXX/AR`.
+- CMake импортирует статический архив; frontend вызывает `retro_api_version()` через отдельный C++ link-check shim.
+- Полный pinned source tree копируется рядом с XEX для сохранения исходников и notices.
+
+**Лицензионное ограничение:** основная лицензия Genesis Plus GX запрещает продажу и использование в коммерческом продукте/деятельности. Сборка с этим ядром предназначена только для некоммерческого использования; при распространении изменённой сборки требуется сохранять полный исходный код и notices.
+
+**Статус на момент записи:** submodule/build/link integration подготовлены. До успешного CI это ещё не считается подтверждённой статической линковкой. ROM lifecycle, environment/video/audio/input callbacks, SRAM/save states и тест консоли остаются открытыми.

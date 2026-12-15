@@ -249,3 +249,24 @@
 - [ ] Протестировать запуск, длительную сессию, возврат в dashboard и файловые операции на реальной Xbox 360 FREEBOOT/RGH.
 
 **Статус:** первая XEX-сборка успешна; полный эмулятор и аппаратная приёмка остаются открытыми.
+
+
+## 20. Статическая интеграция Genesis Plus GX
+
+- [x] Закрепить upstream Genesis Plus GX source на точной commit revision `51348f65738b0c75f4b8b4488fbc67645e3769af`.
+- [x] Сохранить полный upstream LICENSE.txt и bundled component notices.
+- [x] Использовать официальный Xenon static archive target `genesis_plus_gx_libretro_xenon360.a`.
+- [x] Добавить C++ link-check shim для символа `retro_api_version()`.
+- [x] Добавить сборку статического ядра в XEX CI и импорт архива в CMake.
+- [x] Включить полный pinned core source tree в XEX package.
+- [ ] Подтвердить успешную сборку static archive и финальную XEX link после интеграции.
+- [ ] Реализовать core lifecycle: callbacks, retro_init/deinit, retro_load_game/unload, retro_run.
+- [ ] Реализовать video callback и Xenos frame upload/texture format conversion.
+- [ ] Реализовать audio batch callback и XSDK audio ring buffer/output.
+- [ ] Привязать XInput polling/state к libretro joypad API и нужным контроллерам.
+- [ ] Реализовать SRAM get_memory_data/size и persistent storage.
+- [ ] Реализовать serialize/unserialize и 10 save state slots с atomic file writes.
+- [ ] Реализовать in-game overlay L3+R3 и реальные команды Resume/Reset/Save/Load.
+- [ ] Провести тест запуска ROM на настоящей Xbox 360 FREEBOOT/RGH и измерить скорость/стабильность.
+
+**Лицензия:** upstream Genesis Plus GX запрещает продажу и коммерческое использование. Не публиковать коммерческую сборку с этим ядром.

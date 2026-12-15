@@ -8,6 +8,24 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS ON)
 
 set(GENESIS_PRO_IMGUI_DIR "" CACHE PATH "Path to imgui-xenon checkout on branch xenon")
+
+set(GENESIS_PLUS_GX_SOURCE_DIR
+    "${CMAKE_CURRENT_LIST_DIR}/../third_party/Genesis-Plus-GX"
+    CACHE PATH "Pinned Genesis Plus GX source tree")
+set(GENESIS_PLUS_GX_CORE_LIB
+    "${GENESIS_PLUS_GX_SOURCE_DIR}/genesis_plus_gx_libretro_xenon360.a"
+    CACHE FILEPATH "Statically built Genesis Plus GX Xenon archive")
+
+if(NOT EXISTS "${GENESIS_PLUS_GX_SOURCE_DIR}/libretro/libretro-common/include/libretro.h")
+    message(FATAL_ERROR "Genesis Plus GX submodule is missing; initialize submodules recursively")
+endif()
+if(NOT EXISTS "${GENESIS_PLUS_GX_CORE_LIB}")
+    message(FATAL_ERROR "Static Genesis Plus GX Xenon archive is missing: ${GENESIS_PLUS_GX_CORE_LIB}")
+endif()
+
+add_library(genesis_plus_gx_core STATIC IMPORTED GLOBAL)
+set_target_properties(genesis_plus_gx_core PROPERTIES
+    IMPORTED_LOCATION "${GENESIS_PLUS_GX_CORE_LIB}")
 if(NOT EXISTS "${GENESIS_PRO_IMGUI_DIR}/backends/imgui_impl_xsdk.cpp")
     message(FATAL_ERROR "Set GENESIS_PRO_IMGUI_DIR to the imgui-xenon checkout")
 endif()
@@ -26,14 +44,19 @@ target_compile_definitions(genesis_pro_imgui PUBLIC IMGUI_DISABLE_DEFAULT_SHELL_
 
 add_executable(genesis_pro
     ../src/platform/xbox360/main.cpp
+    ../src/core/genesis_plus_gx_static.cpp
     ../src/platform/xbox360/background_dds.cpp
     ../src/menu/library_menu.c
     ../src/menu/library_menu_imgui.cpp
     ../src/library/rom_scanner.c
     "${GENESIS_PRO_IMGUI_DIR}/backends/imgui_impl_xsdk.cpp"
 )
-target_include_directories(genesis_pro PRIVATE ../src "${GENESIS_PRO_IMGUI_DIR}" "${GENESIS_PRO_IMGUI_DIR}/backends")
-target_link_libraries(genesis_pro PRIVATE genesis_pro_imgui)
+target_include_directories(genesis_pro PRIVATE
+    ../src
+    "${GENESIS_PRO_IMGUI_DIR}"
+    "${GENESIS_PRO_IMGUI_DIR}/backends"
+    "${GENESIS_PLUS_GX_SOURCE_DIR}/libretro/libretro-common/include")
+target_link_libraries(genesis_pro PRIVATE genesis_pro_imgui genesis_plus_gx_core)
 target_compile_options(genesis_pro PRIVATE -Wall -Wextra)
 
 # Only compile shaders that fit the Xenos pixel-register budget.
@@ -54,5 +77,10 @@ add_custom_command(TARGET genesis_pro POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${GENESIS_PRO_ASSET_SOURCE}"
             "$<TARGET_FILE_DIR:genesis_pro>/assets"
-    COMMENT "Copy GENESIS PRO runtime assets beside XEX"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+            "$<TARGET_FILE_DIR:genesis_pro>/source"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${GENESIS_PLUS_GX_SOURCE_DIR}"
+            "$<TARGET_FILE_DIR:genesis_pro>/source/Genesis-Plus-GX"
+    COMMENT "Copy GENESIS PRO runtime assets and complete core source beside XEX"
 )

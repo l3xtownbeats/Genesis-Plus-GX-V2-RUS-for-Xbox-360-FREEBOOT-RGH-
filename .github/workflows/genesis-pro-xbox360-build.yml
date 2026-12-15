@@ -30,6 +30,8 @@ jobs:
     steps:
       - name: Checkout GENESIS PRO
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Install xsdk build dependencies
         run: |
           sudo apt-get update
@@ -56,6 +58,22 @@ jobs:
         run: |
           set -o pipefail
           make -C "$HOME/xsdk" -j"$(nproc)" 2>&1 | tee "$RUNNER_TEMP/xsdk.log"
+      - name: Build static Genesis Plus GX Xenon core
+        run: |
+          set -o pipefail
+          CORE="$GITHUB_WORKSPACE/third_party/Genesis-Plus-GX"
+          EXPECTED="51348f65738b0c75f4b8b4488fbc67645e3769af"
+          ACTUAL="$(git -C "$CORE" rev-parse HEAD)"
+          test "$ACTUAL" = "$EXPECTED"
+          make -C "$CORE" -f Makefile.libretro -j"$(nproc)" \\
+            platform=xenon \\
+            CC="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-gcc" \\
+            CXX="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-g++" \\
+            AR="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-ar" \\
+            HAVE_CHD=0 HAVE_CDROM=0 HAVE_SYS_PARAM=0 \\
+            FLAGS="-mcpu=cell" 2>&1 | tee "$RUNNER_TEMP/genesis-core.log"
+          test -s "$CORE/genesis_plus_gx_libretro_xenon360.a"
+          ls -lh "$CORE/genesis_plus_gx_libretro_xenon360.a"
       - name: Generate transparent GENESIS PRO UI assets
         run: |
           set -o pipefail
@@ -69,6 +87,8 @@ jobs:
             -DXSDK_TOOLCHAIN="$HOME/xsdk-gcc" \
             -DGENESIS_PRO_IMGUI_DIR="$HOME/imgui-xenon" \
             -DXSDK_GLSLANG="$(command -v glslangValidator)" \
+            -DGENESIS_PLUS_GX_SOURCE_DIR="$GITHUB_WORKSPACE/third_party/Genesis-Plus-GX" \\
+            -DGENESIS_PLUS_GX_CORE_LIB="$GITHUB_WORKSPACE/third_party/Genesis-Plus-GX/genesis_plus_gx_libretro_xenon360.a" \\
             -DCMAKE_BUILD_TYPE=Release 2>&1 | tee "$RUNNER_TEMP/configure.log"
       - name: Link and package XEX
         run: |
@@ -79,6 +99,8 @@ jobs:
           test -s build/xbox360/genesis_pro.xex
           test -s build/xbox360/assets/ui/manifest.json
           test "$(find build/xbox360/assets/ui -name '*.png' -type f | wc -l)" -eq 36
+          test -s build/xbox360/source/Genesis-Plus-GX/libretro/libretro.c
+          test -s build/xbox360/source/Genesis-Plus-GX/LICENSE.txt
           ls -lh build/xbox360/genesis_pro.xex
           du -sh build/xbox360/assets
       - name: Upload GENESIS PRO XEX package
@@ -88,6 +110,7 @@ jobs:
           path: |
             build/xbox360/genesis_pro.xex
             build/xbox360/assets/**
+            build/xbox360/source/**
           if-no-files-found: error
           retention-days: 30
       - name: Upload XEX build diagnostics
@@ -98,6 +121,7 @@ jobs:
           path: |
             ${{ runner.temp }}/toolchain.log
             ${{ runner.temp }}/xsdk.log
+            ${{ runner.temp }}/genesis-core.log
             ${{ runner.temp }}/configure.log
             ${{ runner.temp }}/build.log
           if-no-files-found: warn
