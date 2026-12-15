@@ -183,3 +183,15 @@
 - [ ] Finish the XEX build and inspect the result on actual 1280x720 Xenos output.
 - [ ] Supply a Cyrillic font asset with a verified license and verify every Russian string on console.
 - [ ] Bind settings controls to working core/video/audio modules; do not display fake READY state.
+
+
+## 16. Интеграция high-quality UI reference PNG — 15 декабря 2026
+
+- [x] Проверить PNG `GENESIS_PRO_library_max_quality.png`: 1672×941, RGB, 1,804,568 байт; SHA-256 записан в implementation log.
+- [x] Зафиксировать назначение файла: эталон полного UI, не background texture.
+- [ ] Добавить бинарный PNG в `assets/reference/menu_mockup_approved.png` и проверить совпадение SHA-256.
+- [ ] Привести геометрию левой/правой панелей и нижней полосы к новому изображению через safe-area canvas; сохранить открытый центральный промежуток.
+- [ ] Сверить размеры cover, title, metadata, quick settings и launch status с новой композицией.
+- [ ] Сделать отдельный screenshot/preview реального Xenos-rendered меню и сравнить с эталоном.
+- [ ] Проверить русскую типографику и заменить текстовые заглушки SEGA/XBOX 360 на легальные/подтверждённые графические assets.
+- [ ] Оставить все демонстрационные данные эталонного изображения вне runtime.
