@@ -8,12 +8,12 @@ enable_testing()
 add_executable(library_menu_test
     library_menu_test.c
     ../src/menu/library_menu.c)
-target_include_directories(library_menu_test PRIVATE ../src)
+target_include_directories(library_menu_test PRIVATE ../src ../src/menu)
 add_test(NAME library_menu_test COMMAND library_menu_test)
 
 add_executable(rom_scanner_test
     rom_scanner_test.c
     ../src/library/rom_scanner.c
     ../src/menu/library_menu.c)
-target_include_directories(rom_scanner_test PRIVATE ../src)
+target_include_directories(rom_scanner_test PRIVATE ../src ../src/menu)
 add_test(NAME rom_scanner_test COMMAND rom_scanner_test)
