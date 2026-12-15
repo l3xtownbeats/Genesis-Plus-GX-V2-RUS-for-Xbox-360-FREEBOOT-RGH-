@@ -1,8 +1,13 @@
-# GENESIS PRO XEX build diagnostics
+# GENESIS PRO XEX build — current status
 
-Run: 49583421148
-Commit: 538586ff9c24c5c9e64d5a2a2a7dfe9473c383bf
+The first XEX workflow attempt failed immediately because the checked-out xsdk toolchain build script did not have its executable bit set. The workflow was corrected to invoke the script through bash.
 
-## /home/runner/work/_temp/toolchain.log
-/home/runner/work/_temp/f7c6d868-7160-4ff0-a424-5a20ba0c7c4a.sh: line 3: /home/runner/xsdk/tools/toolchain/build.sh: Permission denied
+The build workflow was then strengthened to:
+- clone xsdk with recursive submodules;
+- install glslang-tools for GLSL-to-SPIR-V conversion;
+- run xost during CMake shader generation;
+- serialize subsequent XEX builds to avoid concurrent PowerPC toolchain compilation.
 
+**Current result: PENDING.** The PowerPC XSDK toolchain / XEX build workflows are active or queued. No successful genesis_pro.xex artifact has yet been confirmed. Do not deploy any XEX until a successful artifact is present and tested.
+
+The previous Permission denied result is historical and has been corrected in the workflow.
