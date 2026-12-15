@@ -324,3 +324,23 @@ The `_XBOX` macro avoided `sys/mman.h` but also selected a legacy Xbox 360 XDK p
 - Host regression test verifies the Xenon branch and idempotence.
 
 **Status:** corrected source preparation committed. The next CI checks whether the remaining common IO sources compile and whether the final core archive links.
+
+
+## 25. Первый Libretro host adapter — 15 декабря 2026
+
+Добавлен самостоятельный Xbox 360 frontend adapter поверх статически связанного Genesis Plus GX:
+
+- Зарегистрированы environment/video/audio/input callbacks и вызовы core lifecycle `retro_init`, `retro_load_game`, `retro_run`, `retro_reset`, `retro_unload_game`, `retro_deinit`.
+- Реализован environment contract: system/save directories, RGB565/0RGB1555, audio/video enable, input bitmask, logging, geometry и AV info; внешний VFS корректно отклоняется, чтобы upstream использовал включённый libretro-common fallback.
+- Видео callback обновляет Xenos `XsdkTexture` (RGB565/0RGB1555) из кадров ядра.
+- Ввод Xbox gamepad преобразуется в Libretro joypad IDs; L3+R3 открывает overlay.
+- Stereo audio batch ресемплируется с 44.1 kHz к XSDK 48 kHz и подаётся в XSDK audio frames (6-channel planar layout).
+- Добавлены файловые операции SRAM и 10 state slots: CRC32 filenames, ограничение размера, temp write + flush + rename, проверка полного размера перед unserialize.
+- В главном меню A теперь пытается загрузить фактический ROM; game view показывает Xenos frame texture, а overlay имеет Resume/Reset/Save/Load/SRAM/Return to Library.
+
+### Проверка и ограничения
+
+- Код добавлен в XEX target; run `49612335773` проходит build pipeline и ещё выполняется на момент записи.
+- Ни успешная компиляция, ни статическая линковка не доказывают корректность аудио-тайминга, аппаратного видеовывода, SRAM и save states.
+- Внутренняя проверка на реальной Xbox 360 FREEBOOT/RGH остаётся обязательной.
+- Нет пока проверенного подтверждения запуска реального ROM; отмечать это как готовое нельзя до CI PASS и console smoke test.
