@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Enable the upstream libretro-common IO layer in the static Xenon archive.
+"""Patch the pinned Genesis Plus GX source for a standalone Xenon static core.
 
-The upstream Makefile deliberately omits these sources for STATIC_LINKING=1,
-because normal libretro frontends provide VFS/filestream helpers themselves.
-GENESIS PRO is a standalone XEX, so these official sources must be compiled
-into the static core archive rather than replacing the symbols with stubs.
+The upstream Makefile omits libretro-common frontend IO when STATIC_LINKING=1.
+GENESIS PRO is itself the frontend, so the official helper sources are compiled
+into the archive. The Xenon libretro target defines __LIBXENON__; memmap.h is
+taught to use its no-mman path for that target instead of including sys/mman.h.
 """
 from __future__ import annotations
 
@@ -14,6 +14,15 @@ from pathlib import Path
 START = "ifneq ($(STATIC_LINKING), 1)\n"
 END = "\nendif\n\nSOURCES_C +="
 MARKER = "# GENESIS_PRO_STATIC_IO_PATCH: include libretro-common helpers in standalone Xenon archive"
+MEMMAP_MARKER = "/* GENESIS_PRO_XENON_NO_MMAN: XSDK has no sys/mman.h */"
+MEMMAP_OLD = (
+    "#if defined(PSP) || defined(GEKKO) || defined(VITA) || defined(_XBOX) "
+    "|| defined(_3DS) || defined(WIIU) || defined(SWITCH)"
+)
+MEMMAP_NEW = (
+    "#if defined(PSP) || defined(GEKKO) || defined(VITA) || defined(_XBOX) "
+    "|| defined(_3DS) || defined(WIIU) || defined(SWITCH) || defined(__LIBXENON__)"
+)
 
 REQUIRED = (
     "streams/file_stream.c",
@@ -56,20 +65,44 @@ def patch_makefile(text: str) -> str:
     return patched
 
 
+def patch_memmap(text: str) -> str:
+    """Select upstream's no-mmap path for XSDK/Xenon."""
+    if MEMMAP_MARKER in text:
+        if "__LIBXENON__" not in text or "sys/mman.h" not in text:
+            raise ValueError("Xenon memmap marker exists but condition is invalid")
+        return text
+
+    if text.count(MEMMAP_OLD) != 1:
+        raise ValueError("expected exactly one upstream memmap no-mman condition")
+    patched = text.replace(MEMMAP_OLD, MEMMAP_NEW, 1)
+    patched = patched.replace(MEMMAP_NEW, MEMMAP_NEW + "\n" + MEMMAP_MARKER, 1)
+    return patched
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("core_dir", type=Path)
     args = parser.parse_args()
+
     makefile = args.core_dir / "libretro" / "Makefile.common"
-    if not makefile.is_file():
-        raise SystemExit(f"upstream Makefile.common not found: {makefile}")
-    original = makefile.read_text(encoding="utf-8")
-    patched = patch_makefile(original)
-    if patched != original:
-        makefile.write_text(patched, encoding="utf-8", newline="\n")
-        print("Patched Genesis Plus GX Makefile.common: standalone static IO enabled")
-    else:
-        print("Genesis Plus GX static IO patch already applied")
+    memmap = args.core_dir / "libretro" / "libretro-common" / "include" / "memmap.h"
+    for path in (makefile, memmap):
+        if not path.is_file():
+            raise SystemExit(f"upstream source file not found: {path}")
+
+    original_make = makefile.read_text(encoding="utf-8")
+    patched_make = patch_makefile(original_make)
+    if patched_make != original_make:
+        makefile.write_text(patched_make, encoding="utf-8", newline="\n")
+        print("Patched Makefile.common: standalone static IO enabled")
+
+    original_memmap = memmap.read_text(encoding="utf-8")
+    patched_memmap = patch_memmap(original_memmap)
+    if patched_memmap != original_memmap:
+        memmap.write_text(patched_memmap, encoding="utf-8", newline="\n")
+        print("Patched memmap.h: XSDK/Xenon no-mmap path enabled")
+
+    print("Genesis Plus GX Xenon source preparation complete")
 
 
 if __name__ == "__main__":

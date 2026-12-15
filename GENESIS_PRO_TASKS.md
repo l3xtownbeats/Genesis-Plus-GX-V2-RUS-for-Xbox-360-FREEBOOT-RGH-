@@ -300,3 +300,12 @@
 - [ ] Confirm VFS/filestream helper compilation completes under XSDK.
 - [ ] Confirm XEX link resolves all libretro-common IO symbols.
 - [ ] Confirm file loading and SRAM/state persistence on actual hardware.
+
+
+## 24. Xenon mmap compatibility correction
+
+- [x] Remove legacy `_XBOX` macro that incorrectly selects old XDK `xtl.h` code.
+- [x] Patch upstream memmap platform condition to recognize `__LIBXENON__` directly.
+- [x] Extend host regression test for Xenon no-mmap branch and patch idempotence.
+- [ ] Confirm static core helper sources compile with XSDK.
+- [ ] Confirm XEX link succeeds with static Genesis Plus GX archive.

@@ -53,9 +53,20 @@ class StaticCoreIoPatchTests(unittest.TestCase):
         self.assertIn("SOURCES_C += " + chr(92) + "\n             $(LIBRETRO_DEPS_DIR)/zlib", once)
         self.assertEqual(once.count("streams/file_stream.c"), 1)
 
-    def test_missing_guard_is_rejected(self):
+    def test_patches_memmap_for_xenon_idempotently(self):
+        fixture = MODULE.MEMMAP_OLD + "\n/* No mman available */\n#elif defined(_WIN32)\n#include <windows.h>\n#else\n#define HAVE_MMAN\n#include <sys/mman.h>\n#endif\n"
+        once = MODULE.patch_memmap(fixture)
+        twice = MODULE.patch_memmap(once)
+        self.assertEqual(once, twice)
+        self.assertIn("__LIBXENON__", once)
+        self.assertIn(MODULE.MEMMAP_MARKER, once)
+        self.assertIn("sys/mman.h", once)
+
+    def test_missing_guards_are_rejected(self):
         with self.assertRaises(ValueError):
             MODULE.patch_makefile("SOURCES_C += only-core.c\n")
+        with self.assertRaises(ValueError):
+            MODULE.patch_memmap("#if defined(_WIN32)\n#endif\n")
 
 
 if __name__ == "__main__":

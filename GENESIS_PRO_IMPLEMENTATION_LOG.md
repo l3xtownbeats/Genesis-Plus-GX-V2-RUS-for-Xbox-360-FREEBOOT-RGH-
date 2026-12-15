@@ -312,3 +312,15 @@ The first static IO helper build stopped because upstream `memmap.h` included `s
 - No emulation source files were modified.
 
 **Status:** platform flag correction committed; the next XEX CI must verify helper compilation, archive creation and final link.
+
+
+## 24. Correct Xenon no-mmap selection without legacy Xbox macro — 15 December 2026
+
+The `_XBOX` macro avoided `sys/mman.h` but also selected a legacy Xbox 360 XDK path in upstream UTF encoding code, which requires unavailable `xtl.h`.
+
+- Removed `-D_XBOX` from the XSDK compiler flags; kept `-D__LIBXENON__` provided by the official Xenon target.
+- Extended the reproducible upstream patch script to add `__LIBXENON__` to the existing no-mman condition in `libretro-common/include/memmap.h`.
+- The generic VFS path now skips optional mmap without pretending to be the legacy XDK platform.
+- Host regression test verifies the Xenon branch and idempotence.
+
+**Status:** corrected source preparation committed. The next CI checks whether the remaining common IO sources compile and whether the final core archive links.

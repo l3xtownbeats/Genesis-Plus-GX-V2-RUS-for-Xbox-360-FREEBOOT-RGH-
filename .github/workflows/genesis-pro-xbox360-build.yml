@@ -73,7 +73,7 @@ jobs:
             CXX="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-g++" \
             AR="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-ar" \
             HAVE_CHD=0 HAVE_CDROM=0 HAVE_SYS_PARAM=0 \
-            FLAGS="-mcpu=cell -D_XBOX" 2>&1 | tee "$RUNNER_TEMP/genesis-core.log"
+            FLAGS="-mcpu=cell" 2>&1 | tee "$RUNNER_TEMP/genesis-core.log"
           test -s "$CORE/genesis_plus_gx_libretro_xenon360.a"
           ls -lh "$CORE/genesis_plus_gx_libretro_xenon360.a"
       - name: Generate transparent GENESIS PRO UI assets
