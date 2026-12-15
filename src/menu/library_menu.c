@@ -239,33 +239,36 @@ bool gx_main_menu_layout_compute(float viewport_width,
     layout->canvas.height = canvas_height;
 
     /* Proportions are taken from the approved 16:9 menu reference. */
+    /* Geometry is locked to the approved GENESIS PRO menu screenshot.
+       At 1280x720 the library occupies the left 614 px, the details panel
+       the right 546 px, with a 48 px visual gutter. */
     layout->brand = gx_layout_rect(&layout->canvas,
-        0.032f, 0.020f, 0.300f, 0.105f);
+        0.032f, 0.022f, 0.340f, 0.095f);
     layout->platform_logos = gx_layout_rect(&layout->canvas,
-        0.695f, 0.025f, 0.285f, 0.085f);
+        0.720f, 0.025f, 0.250f, 0.085f);
 
     layout->library_panel = gx_layout_rect(&layout->canvas,
-        0.088f, 0.144f, 0.392f, 0.552f);
+        0.028f, 0.140f, 0.480f, 0.700f);
     layout->library_categories = gx_layout_rect(&layout->canvas,
-        0.115f, 0.225f, 0.345f, 0.060f);
+        0.052f, 0.225f, 0.432f, 0.058f);
     layout->library_list = gx_layout_rect(&layout->canvas,
-        0.105f, 0.285f, 0.365f, 0.355f);
+        0.045f, 0.292f, 0.446f, 0.360f);
 
     layout->selected_game_panel = gx_layout_rect(&layout->canvas,
-        0.648f, 0.143f, 0.322f, 0.725f);
+        0.545f, 0.140f, 0.427f, 0.720f);
     layout->selected_game_cover = gx_layout_rect(&layout->canvas,
-        0.672f, 0.213f, 0.276f, 0.205f);
+        0.572f, 0.210f, 0.373f, 0.200f);
     layout->selected_game_title = gx_layout_rect(&layout->canvas,
-        0.674f, 0.435f, 0.275f, 0.045f);
+        0.574f, 0.425f, 0.370f, 0.045f);
     layout->selected_game_metadata = gx_layout_rect(&layout->canvas,
-        0.674f, 0.490f, 0.275f, 0.125f);
+        0.574f, 0.480f, 0.370f, 0.135f);
     layout->quick_settings = gx_layout_rect(&layout->canvas,
-        0.674f, 0.628f, 0.275f, 0.175f);
+        0.574f, 0.630f, 0.370f, 0.190f);
     layout->launch_status = gx_layout_rect(&layout->canvas,
-        0.674f, 0.808f, 0.275f, 0.045f);
+        0.574f, 0.826f, 0.370f, 0.032f);
 
     layout->controller_hints = gx_layout_rect(&layout->canvas,
-        0.014f, 0.912f, 0.972f, 0.058f);
+        0.014f, 0.900f, 0.972f, 0.078f);
 
     return true;
 }
