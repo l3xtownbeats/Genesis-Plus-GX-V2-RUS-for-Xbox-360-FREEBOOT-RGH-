@@ -161,11 +161,11 @@ int main()
         xsdk_present_end();
     }
 
+    xsdk_present_close();
     gx_rom_library_destroy(&library);
     gx_xbox360_background_free(&background);
     ImGui_ImplXsdk_Shutdown();
     ImGui::DestroyContext();
-    xsdk_present_close();
     status = xsdk_gpu_close();
     if (!NT_SUCCESS(status))
         xsdk_log_write("GENESIS PRO: xsdk_gpu_close failed 0x%08X", static_cast<unsigned>(status));

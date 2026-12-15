@@ -33,9 +33,19 @@ ImVec2 max_point(const gx_menu_rect& rect)
 
 void draw_panel(ImDrawList* draw, const gx_menu_rect& rect, bool strong = false)
 {
+    const ImVec2 minimum = min_point(rect);
+    const ImVec2 maximum = max_point(rect);
     const ImU32 fill = strong ? IM_COL32(4, 15, 47, 224) : IM_COL32(4, 12, 37, 208);
-    draw->AddRectFilled(min_point(rect), max_point(rect), fill, 12.0f);
-    draw->AddRect(min_point(rect), max_point(rect),
+    draw->AddRectFilled(minimum, maximum, fill, 12.0f);
+    draw->AddRectFilledMultiColor(
+        ImVec2(minimum.x + 2.0f, minimum.y + 2.0f),
+        ImVec2(maximum.x - 2.0f, minimum.y + 23.0f),
+        IM_COL32(25, 125, 205, 58), IM_COL32(18, 86, 168, 30),
+        IM_COL32(12, 46, 105, 12), IM_COL32(22, 96, 180, 24));
+    draw->AddLine(ImVec2(minimum.x + 14.0f, minimum.y + 2.0f),
+                  ImVec2(maximum.x - 14.0f, minimum.y + 2.0f),
+                  IM_COL32(104, 211, 255, 150), 1.2f);
+    draw->AddRect(minimum, maximum,
         strong ? IM_COL32(25, 183, 255, 245) : IM_COL32(40, 151, 229, 205),
         12.0f, 0, strong ? 2.4f : 1.6f);
 }
@@ -177,12 +187,28 @@ MenuAction draw_library_menu(gx_library_menu* menu,
         const bool selected = i == menu->selected_visible_index;
         if (selected)
             ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.02f, 0.40f, 0.80f, 0.85f));
-        char label[384]{};
-        std::snprintf(label, sizeof(label), "%s  %s",
-            selected ? "▶" : " ", game->title != nullptr ? game->title : "—");
         ImGui::PushID(static_cast<int>(i));
-        if (ImGui::Selectable(label, selected, ImGuiSelectableFlags_SelectOnNav,
-                              ImVec2(0.0f, 34.0f))) {
+        if (selected)
+            ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.02f, 0.40f, 0.80f, 0.82f));
+        const bool activated = ImGui::Selectable("##rom_row", selected,
+            ImGuiSelectableFlags_SelectOnNav, ImVec2(layout.library_list.width, 34.0f));
+        const ImVec2 row_min = ImGui::GetItemRectMin();
+        const ImVec2 row_max = ImGui::GetItemRectMax();
+        if (selected) {
+            const float pulse = 0.70f + 0.30f * static_cast<float>(
+                0.5 + 0.5 * sin(ImGui::GetTime() * 2.8));
+            draw->AddRect(row_min, row_max, IM_COL32(22, 192, 255,
+                static_cast<int>(220.0f * pulse)), 7.0f, 0, 2.0f);
+            draw->AddTriangleFilled(
+                ImVec2(row_min.x + 14.0f, row_min.y + 9.0f),
+                ImVec2(row_min.x + 14.0f, row_min.y + 25.0f),
+                ImVec2(row_min.x + 28.0f, row_min.y + 17.0f),
+                IM_COL32(255, 185, 35, 255));
+        }
+        draw->AddText(ImVec2(row_min.x + 38.0f, row_min.y + 8.0f),
+            selected ? IM_COL32(255, 255, 255, 255) : IM_COL32(204, 216, 239, 235),
+            game->title != nullptr ? game->title : "(untitled)");
+        if (activated) {
             menu->selected_visible_index = i;
             action = MenuAction::LaunchRequested;
         }
@@ -247,7 +273,7 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     ImGui::Combo("Масштаб", &settings->scaling, scales, 4);
     ImGui::Checkbox("Точный YM2612", &settings->accurate_ym2612);
     ImGui::Combo("Регион", &settings->region, regions, 3);
-    ImGui::TextDisabled("Выборы UI; применение к core/video подключается отдельно.");
+    ImGui::TextDisabled("ПРИМЕНЕНИЕ К CORE / VIDEO — СЛЕДУЮЩИЙ ЭТАП.");
 
     if (status_text != nullptr && status_text[0] != '\0')
         ImGui::TextWrapped("%s", status_text);
@@ -260,7 +286,7 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     ImGui::SameLine(); ImGui::TextDisabled("LS / D-PAD — Навигация");
     ImGui::SameLine(); ImGui::TextDisabled("LB / RB — Фильтр");
     ImGui::SameLine(); ImGui::TextDisabled("L3 + R3 — Меню в игре");
-    ImGui::SameLine(); ImGui::TextDisabled("START — Save State");
+    ImGui::SameLine(); ImGui::TextDisabled("START — СЛОТ СОСТОЯНИЯ (CORE PENDING)");
     ImGui::End();
     return action;
 }
