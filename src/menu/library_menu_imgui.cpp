@@ -20,7 +20,7 @@ const ImVec4 CYAN(0.20f, 0.82f, 1.00f, 1.00f);
 const ImVec4 GOLD(1.00f, 0.72f, 0.12f, 1.00f);
 const ImVec4 GREEN(0.08f, 0.98f, 0.48f, 1.00f);
 const ImVec4 TEXT(0.91f, 0.94f, 1.00f, 1.00f);
-const ImVec4 MUTED(0.64f, 0.73f, 0.88f, 1.00f);
+const ImVec4 MUTED(0.64f, 0.73f, 0.88f, 1.00f);\nconst ImVec4 XBOX_GREEN(0.32f, 0.88f, 0.24f, 1.00f);
 
 ImVec2 min_point(const gx_menu_rect& rect)
 {
@@ -36,7 +36,7 @@ void draw_panel(ImDrawList* draw, const gx_menu_rect& rect, bool strong = false)
 {
     const ImVec2 minimum = min_point(rect);
     const ImVec2 maximum = max_point(rect);
-    const ImU32 fill = strong ? IM_COL32(4, 15, 47, 224) : IM_COL32(4, 12, 37, 208);
+    const ImU32 fill = strong ? IM_COL32(4, 15, 47, 194) : IM_COL32(4, 12, 37, 180);
     draw->AddRectFilled(minimum, maximum, fill, 12.0f);
     draw->AddRectFilledMultiColor(
         ImVec2(minimum.x + 2.0f, minimum.y + 2.0f),
@@ -47,7 +47,7 @@ void draw_panel(ImDrawList* draw, const gx_menu_rect& rect, bool strong = false)
                   ImVec2(maximum.x - 14.0f, minimum.y + 2.0f),
                   IM_COL32(104, 211, 255, 150), 1.2f);
     draw->AddRect(minimum, maximum,
-        strong ? IM_COL32(25, 183, 255, 245) : IM_COL32(40, 151, 229, 205),
+        strong ? IM_COL32(25, 183, 255, 238) : IM_COL32(40, 151, 229, 195),
         12.0f, 0, strong ? 2.4f : 1.6f);
 }
 
@@ -65,7 +65,7 @@ void apply_glass_theme()
     style.GrabRounding = 7.0f;
     style.WindowPadding = ImVec2(12.0f, 10.0f);
     style.FramePadding = ImVec2(9.0f, 6.0f);
-    style.ItemSpacing = ImVec2(7.0f, 6.0f);
+    style.ItemSpacing = ImVec2(6.0f, 4.0f);
     style.WindowBorderSize = 0.0f;
     ImVec4* colors = style.Colors;
     colors[ImGuiCol_WindowBg] = ImVec4(0.015f, 0.035f, 0.11f, 0.0f);
@@ -146,13 +146,32 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     draw_panel(draw, layout.controller_hints, true);
 
     set_cursor(layout.brand, 4.0f, 3.0f);
-    ImGui::TextColored(TEXT, "GENESIS PLUS GX");
+    ImGui::TextColored(TEXT, "GENESIS");
     ImGui::SameLine();
-    ImGui::TextColored(CYAN, "PRO");
+    ImGui::TextColored(CYAN, "PLUS GX");
+    ImGui::SameLine();
+    ImGui::TextColored(GOLD, "PRO");
+
     set_cursor(layout.platform_logos, 8.0f, 8.0f);
-    ImGui::TextColored(CYAN, "SEGA   |   XBOX 360");
+    ImGui::TextColored(CYAN, "SEGA");
+    ImGui::SameLine();
+    ImGui::TextDisabled("|");
+    ImGui::SameLine();
+    ImGui::TextColored(XBOX_GREEN, "XBOX");
+    ImGui::SameLine();
+    ImGui::TextColored(TEXT, "360");
 
     set_cursor(layout.library_panel, 20.0f, 16.0f);
+    const ImVec2 dpad_center(layout.library_panel.x + 12.0f,
+                             layout.library_panel.y + 28.0f);
+    draw->AddRect(ImVec2(dpad_center.x - 5.0f, dpad_center.y - 15.0f),
+                  ImVec2(dpad_center.x + 5.0f, dpad_center.y + 15.0f),
+                  IM_COL32(72, 198, 255, 235), 2.0f, 0, 1.5f);
+    draw->AddRect(ImVec2(dpad_center.x - 15.0f, dpad_center.y - 5.0f),
+                  ImVec2(dpad_center.x + 15.0f, dpad_center.y + 5.0f),
+                  IM_COL32(72, 198, 255, 235), 2.0f, 0, 1.5f);
+    ImGui::SetCursorScreenPos(ImVec2(layout.library_panel.x + 42.0f,
+                                     layout.library_panel.y + 16.0f));
     ImGui::TextColored(CYAN, "БИБЛИОТЕКА ИГР");
 
     const gx_menu_rect categories[] = {
@@ -191,7 +210,7 @@ MenuAction draw_library_menu(gx_library_menu* menu,
         if (selected)
             ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.02f, 0.40f, 0.80f, 0.82f));
         const bool activated = ImGui::Selectable("##rom_row", selected,
-            ImGuiSelectableFlags_SelectOnNav, ImVec2(layout.library_list.width, 34.0f));
+            ImGuiSelectableFlags_SelectOnNav, ImVec2(layout.library_list.width, 42.0f));
         const ImVec2 row_min = ImGui::GetItemRectMin();
         const ImVec2 row_max = ImGui::GetItemRectMax();
         ImDrawList* row_draw = ImGui::GetWindowDrawList();
@@ -210,14 +229,14 @@ MenuAction draw_library_menu(gx_library_menu* menu,
             row_draw->AddRect(row_min, row_max, IM_COL32(22, 192, 255,
                 static_cast<int>(220.0f * pulse)), 7.0f, 0, 2.0f);
             row_draw->AddTriangleFilled(
-                ImVec2(row_min.x + 14.0f, row_min.y + 9.0f),
-                ImVec2(row_min.x + 14.0f, row_min.y + 25.0f),
-                ImVec2(row_min.x + 28.0f, row_min.y + 17.0f),
+                ImVec2(row_min.x + 14.0f, row_min.y + 13.0f),
+                ImVec2(row_min.x + 14.0f, row_min.y + 29.0f),
+                ImVec2(row_min.x + 28.0f, row_min.y + 21.0f),
                 IM_COL32(255, 185, 35, 255));
         }
         row_draw->PushClipRect(ImVec2(row_min.x + 36.0f, row_min.y + 2.0f),
                                ImVec2(row_max.x - 54.0f, row_max.y - 2.0f), true);
-        row_draw->AddText(ImVec2(row_min.x + 38.0f, row_min.y + 8.0f),
+        row_draw->AddText(ImVec2(row_min.x + 38.0f, row_min.y + 12.0f),
             selected ? IM_COL32(255, 255, 255, 255) : IM_COL32(204, 216, 239, 235),
             game->title != nullptr ? game->title : "(untitled)");
         row_draw->PopClipRect();
@@ -293,28 +312,80 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     ImGui::Separator();
     ImGui::TextColored(CYAN, "БЫСТРЫЕ НАСТРОЙКИ");
     static const char* const filters[] = {
-        "NEAREST", "INTEGER", "BILINEAR", "SCANLINES", "CRT LIGHT"
+        "NEAREST", "INTEGER", "BILINEAR", "SCANLINES",
+        "CRT-ROYALE", "MEGA BEZEL"
     };
-    static const char* const scales[] = { "ORIGINAL 4:3", "INTEGER", "FIT", "STRETCH" };
+    static const char* const scales[] = {
+        "ORIGINAL 4:3", "INTEGER / AUTO", "FIT", "STRETCH"
+    };
     static const char* const regions[] = { "AUTO", "NTSC", "PAL" };
-    ImGui::Combo("Фильтр", &settings->video_filter, filters, 5);
+    settings->video_filter = settings->video_filter < 0 || settings->video_filter > 5
+        ? 0 : settings->video_filter;
+    settings->scaling = settings->scaling < 0 || settings->scaling > 3
+        ? 1 : settings->scaling;
+    settings->region = settings->region < 0 || settings->region > 2
+        ? 0 : settings->region;
+    ImGui::SetNextItemWidth(205.0f);
+    ImGui::Combo("Видеофильтр", &settings->video_filter, filters, 6);
+    ImGui::SetNextItemWidth(205.0f);
     ImGui::Combo("Масштаб", &settings->scaling, scales, 4);
     ImGui::Checkbox("Точный YM2612", &settings->accurate_ym2612);
+    ImGui::SetNextItemWidth(205.0f);
     ImGui::Combo("Регион", &settings->region, regions, 3);
-    ImGui::TextDisabled("ПРИМЕНЕНИЕ К CORE / VIDEO — СЛЕДУЮЩИЙ ЭТАП.");
+    ImGui::TextDisabled("ПАРАМЕТРЫ CORE / GPU ПРИМЕНЯЮТСЯ ПОСЛЕ ИНТЕГРАЦИИ ЯДРА.");
 
     if (status_text != nullptr && status_text[0] != '\0')
         ImGui::TextWrapped("%s", status_text);
 
-    set_cursor(layout.controller_hints, 16.0f, 7.0f);
-    ImGui::TextColored(GREEN, "A");
-    ImGui::SameLine(); ImGui::Text("Запуск");
-    ImGui::SameLine(); ImGui::TextColored(GOLD, "B");
-    ImGui::SameLine(); ImGui::Text("Назад");
-    ImGui::SameLine(); ImGui::TextDisabled("LS / D-PAD — Навигация");
-    ImGui::SameLine(); ImGui::TextDisabled("LB / RB — Фильтр");
-    ImGui::SameLine(); ImGui::TextDisabled("L3 + R3 — Меню в игре");
-    ImGui::SameLine(); ImGui::TextDisabled("START — СЛОТ СОСТОЯНИЯ (CORE PENDING)");
+    const float hint_cy = layout.controller_hints.y + layout.controller_hints.height * 0.5f;
+    float hint_x = layout.controller_hints.x + 24.0f;
+    const float badge_radius = 12.0f;
+    auto draw_circle_hint = [&](const char* key, const char* label, ImU32 color) {
+        const ImVec2 key_size = ImGui::CalcTextSize(key);
+        const ImVec2 label_size = ImGui::CalcTextSize(label);
+        const ImVec2 center(hint_x + badge_radius, hint_cy);
+        draw->AddCircleFilled(center, badge_radius, color, 24);
+        draw->AddCircle(center, badge_radius, IM_COL32(210, 235, 255, 185), 24, 1.0f);
+        draw->AddText(ImVec2(center.x - key_size.x * 0.5f,
+                             center.y - key_size.y * 0.5f),
+                      IM_COL32(255, 255, 255, 255), key);
+        hint_x += badge_radius * 2.0f + 8.0f;
+        draw->AddText(ImVec2(hint_x, hint_cy - label_size.y * 0.5f),
+                      IM_COL32(225, 235, 250, 245), label);
+        hint_x += label_size.x + 34.0f;
+    };
+    auto draw_pill_hint = [&](const char* key, ImU32 color) {
+        const ImVec2 text_size = ImGui::CalcTextSize(key);
+        const float width = text_size.x + 16.0f;
+        const ImVec2 minimum(hint_x, hint_cy - 11.0f);
+        const ImVec2 maximum(hint_x + width, hint_cy + 11.0f);
+        draw->AddRectFilled(minimum, maximum, color, 6.0f);
+        draw->AddRect(minimum, maximum, IM_COL32(200, 225, 255, 155), 6.0f, 0, 1.0f);
+        draw->AddText(ImVec2(minimum.x + 8.0f, hint_cy - text_size.y * 0.5f),
+                      IM_COL32(255, 255, 255, 255), key);
+        hint_x += width + 5.0f;
+    };
+
+    draw_circle_hint("A", "Запуск", IM_COL32(28, 166, 77, 255));
+    draw_circle_hint("B", "Назад", IM_COL32(190, 46, 54, 255));
+    draw_pill_hint("LS", IM_COL32(68, 92, 126, 255));
+    const ImVec2 nav_size = ImGui::CalcTextSize("Навигация");
+    draw->AddText(ImVec2(hint_x + 3.0f, hint_cy - nav_size.y * 0.5f),
+                  IM_COL32(225, 235, 250, 245), "Навигация");
+    hint_x += nav_size.x + 33.0f;
+
+    draw_pill_hint("L3", IM_COL32(44, 74, 115, 255));
+    draw_pill_hint("R3", IM_COL32(44, 74, 115, 255));
+    const ImVec2 overlay_size = ImGui::CalcTextSize("Меню в игре");
+    draw->AddText(ImVec2(hint_x + 3.0f, hint_cy - overlay_size.y * 0.5f),
+                  IM_COL32(225, 235, 250, 245), "Меню в игре");
+    hint_x += overlay_size.x + 32.0f;
+
+    draw_pill_hint("LB", IM_COL32(44, 74, 115, 255));
+    draw_pill_hint("RB", IM_COL32(44, 74, 115, 255));
+    const ImVec2 filter_size = ImGui::CalcTextSize("Фильтр");
+    draw->AddText(ImVec2(hint_x + 3.0f, hint_cy - filter_size.y * 0.5f),
+                  IM_COL32(225, 235, 250, 245), "Фильтр");
     ImGui::End();
     return action;
 }
