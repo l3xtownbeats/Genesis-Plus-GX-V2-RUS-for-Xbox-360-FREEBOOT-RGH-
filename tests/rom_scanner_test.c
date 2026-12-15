@@ -42,6 +42,7 @@ int main(void)
     assert(strcmp(library.games[0].title, "Game") == 0);
     assert(strcmp(library.games[1].title, "Sonic 2") == 0);
     assert(strcmp(library.games[1].crc32, "CBF43926") == 0);
+    assert(strcmp(library.games[1].cover_path, "game:/covers/CBF43926.dds") == 0);
     assert(library.games[1].launch_state == GX_LIBRARY_LAUNCH_CORE_UNAVAILABLE);
 
     gx_rom_library_destroy(&library);
