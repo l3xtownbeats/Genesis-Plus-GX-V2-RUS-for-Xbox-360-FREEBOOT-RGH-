@@ -208,3 +208,27 @@ Created a separate, transparent PNG asset kit to support the approved interactiv
 The kit is created and visually inspected in the working session. It has **not yet been imported into the Git repository** or wired into the ImGui/Xenos runtime. Before runtime use, copy the modular PNGs to `assets/ui/` (reference remains under `assets/reference/`) and add/verify texture loading, alpha blending, lifetime management and path packaging in the XEX build. Host-side generation is not proof of Xenos texture compatibility or target performance.
 
 No changes were made to the original Genesis Plus GX V2 runtime package. The active XEX workflow was left untouched.
+
+
+## 18. Исправление XEX CI и повторная сборка — 15 декабря 2026
+
+### Причина предыдущего сбоя
+
+Workflow run `49597700208` завершился на CMake configure: после аргумента `-DXSDK_GLSLANG=...` в shell-команде оставался лишний обратный слеш. Bash передал одиночный символ `\` как лишний путь, а следующая строка `-DCMAKE_BUILD_TYPE=Release` попыталась выполниться как отдельная команда. PowerPC toolchain и xsdk к этому моменту уже собирались успешно.
+
+### Исправления
+
+- Убран лишний escape в многострочной CMake-команде.
+- В XEX workflow добавлена установка Pillow и генерация 36 PNG UI assets перед конфигурацией.
+- Проверка перед публикацией теперь требует не только XEX, но и `assets/ui/manifest.json` и 36 PNG.
+- Artifact переименован в package и включает XEX вместе с runtime assets.
+- Host CI теперь запускает `tests/test_generate_ui_assets.py`.
+
+### Проверка
+
+- Host run `49605204945`: **SUCCESS**. Подтверждены CMake configure/build, CTest, DDS preparation tests и transparent UI asset generator test.
+- XEX run `49605185045`: на момент записи успешно завершены install dependencies, checkout xsdk/imgui, PowerPC toolchain build, xsdk build, UI asset generation и CMake configure. Шаг Link and package XEX выполняется; итоговый XEX и артефакт ещё не подтверждены.
+- XEX run: https://github.com/l3xtownbeats/Genesis-Plus-GX-V2-RUS-for-Xbox-360-FREEBOOT-RGH-/actions/runs/49605185045
+- Host run: https://github.com/l3xtownbeats/Genesis-Plus-GX-V2-RUS-for-Xbox-360-FREEBOOT-RGH-/actions/runs/49605204945
+
+**Важно:** успешный host CI не подтверждает запуск XEX на настоящей консоли. Даже успешная линковка подтвердит только сборку артефакта; runtime Genesis Plus GX core, игра, звук, сохранения и проверка железа остаются отдельными критериями приёмки.
