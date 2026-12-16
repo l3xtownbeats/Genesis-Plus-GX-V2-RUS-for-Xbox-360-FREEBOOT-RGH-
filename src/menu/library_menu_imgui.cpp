@@ -150,6 +150,13 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     if (menu == nullptr || settings == nullptr)
         return MenuAction::None;
 
+    if (settings->library_sort < 0 ||
+        settings->library_sort >= static_cast<int>(GX_LIBRARY_SORT_COUNT))
+        settings->library_sort = static_cast<int>(GX_LIBRARY_SORT_TITLE);
+    (void)gx_library_menu_set_sort(menu,
+        static_cast<gx_library_sort>(settings->library_sort));
+    (void)gx_library_menu_set_favorites_only(menu, settings->favorites_only);
+
     apply_glass_theme();
 
     const ImVec2 display = ImGui::GetIO().DisplaySize;
@@ -288,8 +295,32 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     }
     ImGui::EndChild();
 
-    set_cursor(layout.library_panel, 26.0f, layout.library_panel.height - 31.0f);
-    ImGui::TextColored(CYAN, "НАЙДЕНО: %u ИГР", static_cast<unsigned>(visible_count));
+    set_cursor(layout.library_panel, 16.0f, layout.library_panel.height - 31.0f);
+    ImGui::TextColored(CYAN, "ИГР: %u", static_cast<unsigned>(visible_count));
+    ImGui::SameLine();
+    if (ImGui::SmallButton(settings->favorites_only
+            ? "★ ИЗБРАННОЕ" : "☆ ВСЕ ИГРЫ")) {
+        settings->favorites_only = !settings->favorites_only;
+        (void)gx_library_menu_set_favorites_only(menu, settings->favorites_only);
+    }
+    ImGui::SameLine();
+    static const char* const sort_labels[] = { "НАЗВАНИЕ", "СИСТЕМА" };
+    ImGui::SetNextItemWidth(106.0f);
+    if (ImGui::BeginCombo("##genesis_library_sort",
+                          gx_library_sort_label(gx_library_menu_get_sort(menu)))) {
+        for (int sort = 0; sort < static_cast<int>(GX_LIBRARY_SORT_COUNT); ++sort) {
+            const bool selected =
+                settings->library_sort == sort;
+            if (ImGui::Selectable(sort_labels[sort], selected)) {
+                settings->library_sort = sort;
+                (void)gx_library_menu_set_sort(menu,
+                    static_cast<gx_library_sort>(sort));
+            }
+            if (selected)
+                ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
     ImGui::SameLine();
     if (ImGui::SmallButton("СКАНИРОВАТЬ"))
         action = MenuAction::RescanRequested;
@@ -338,6 +369,12 @@ MenuAction draw_library_menu(gx_library_menu* menu,
         const char* launch = gx_library_launch_status_label(selected_game->launch_state);
         const bool ready = selected_game->launch_state == GX_LIBRARY_LAUNCH_READY;
         ImGui::TextColored(ready ? GREEN : GOLD, "●  %s", launch);
+        ImGui::SameLine();
+        if (ImGui::SmallButton(selected_game->favorite
+                ? "★ ИЗБРАННОЕ" : "☆ В ИЗБРАННОЕ")) {
+            if (gx_library_menu_toggle_selected_favorite(menu))
+                action = MenuAction::FavoritesChanged;
+        }
     }
 
     set_cursor(layout.quick_settings, 0.0f, 0.0f);
