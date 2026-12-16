@@ -1,14 +1,16 @@
-# Background asset
+# GENESIS PRO background assets
 
-Place the approved clean space panorama here as:
+The runtime loads an independent 1280x720 background texture:
 
-- menu_background.dds — DXT1/BC1, 1280x720, opaque.
-- menu_background_1280x720.png — optional preview only.
+- `menu_background.dds` — opaque DXT1/BC1 texture consumed by the Xenos background loader.
+- `menu_background_1280x720.png` — matching preview/source image.
 
-The full-menu screenshot from the Library is a visual reference and must not be used as a texture because it contains the menu panels and labels already.
+Generate both files from the repository artwork generator:
 
-Generate the DDS with:
+```powershell
+python tools/generate_genesis_pro_background.py --output-dir assets/background
+```
 
-    python tools/prepare_background.py input.png assets/background/menu_background.dds --width 1280 --height 720 --preview assets/background/menu_background_1280x720.png
+The generated artwork contains a deep-space star field, a four-arm spiral galaxy in the central negative space, a blue Earth with atmospheric rim, and a 16-bit console/controller silhouette. It deliberately contains no menu panels, game title, metadata or controller hints: those are drawn dynamically by ImGui over the background.
 
-The build copies this assets directory beside the XEX. If the DDS is absent, the frontend renders its procedural cosmic fallback.
+The full-menu Library image remains the composition/style reference only; never use it as the texture because that would bake duplicate UI into the background. The Xbox 360 build verifies that the DDS and PNG are copied beside the XEX. Host tests check the PNG output and the DDS header/size. Real Xenos rendering, color quality, memory use and frame-time still require physical console acceptance.

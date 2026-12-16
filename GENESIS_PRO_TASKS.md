@@ -243,7 +243,8 @@
 - [ ] Реализовать реальную загрузку ROM и запуск на Mega Drive / Master System / Game Gear / SG-1000.
 - [ ] Подключить SRAM, serialize/unserialize и 10 слотов save states.
 - [ ] Подключить Xenos texture loader для UI PNG assets или скомпилированного texture pack.
-- [ ] Подключить DDS фон и подтвердить визуальную сверку на консоли.
+- [x] Добавить автоматическую генерацию чистого 1280x720 PNG + DXT1/BC1 DDS-фона и проверку его упаковки в XEX CI.
+- [ ] Подтвердить фактический вид фона и качество текстуры на реальной Xbox 360 Xenos.
 - [ ] Привязать лёгкий CRT shader к игровому render pass; измерить время кадра.
 - [ ] Оптимизировать и измерить HQx/xBR/CRT-Royale/Mega Bezel; не включать несовместимые shader в release.
 - [ ] Протестировать запуск, длительную сессию, возврат в dashboard и файловые операции на реальной Xbox 360 FREEBOOT/RGH.
@@ -329,3 +330,50 @@
 - [ ] Провести smoke test на реальной Xbox 360 FREEBOOT/RGH.
 
 **Текущий статус:** реализация host adapter закоммичена; CI run 49612335773 выполняется. Ни один hardware acceptance пункт пока не закрыт.
+
+
+## 26. Clean cosmic main-menu background
+
+- [x] Generate a separate space/Earth/console/controller illustration without embedded UI.
+- [x] Produce a 1280x720 preview PNG and opaque DXT1/BC1 DDS.
+- [x] Add automated host tests for image aspect/variation and DDS structure.
+- [x] Generate assets in the Xbox 360 XEX workflow and verify that both files are packaged beside the XEX.
+- [x] Inspect generated PNG preview; add a spiral-galaxy layer after the first visual review.
+- [ ] Confirm DDS rendering, color quality and memory/frame impact on real Xbox 360 hardware.
+
+
+## 27. Verified background XEX package
+
+- [x] Complete XEX build #40 with background generator enabled.
+- [x] Verify both background files are present beside the XEX.
+- [x] Validate the 1280x720 DXT1 DDS header and exact payload size.
+- [x] Validate ZIP integrity and calculate XEX / artifact SHA-256.
+- [x] Add spiral-galaxy artwork refinement.
+- [x] Pass host tests #41 and menu tests #26 on the refined artwork head.
+- [ ] Complete XEX build #42 and verify the refined background package.
+- [ ] Confirm DDS appearance, color quality and memory/frame impact on real Xbox 360 hardware.
+
+
+## 28. Remaining settings and library acceptance — 16 December 2026
+
+This checklist distinguishes implemented runtime functions from requested functions that must not be presented as working yet.
+
+- [x] Video sampler: Nearest and Bilinear are connected to the XSDK sampler callbacks.
+- [x] Game viewport: Original 4:3, Integer, Fit and Stretch sizing plus aspect and overscan controls are applied in the game view.
+- [x] Audio: game-volume control and mute are connected to the XSDK PCM path.
+- [x] Core options: actual Genesis Plus GX options are exposed through the in-game Core Options page, including the registered region and YM2612 options.
+- [x] Controls: player 1/2 button remapping is persisted in the frontend config.
+- [x] Saves: ten state slots and explicit SRAM save are exposed by the overlay.
+- [x] Library: ROM categories and rescan are implemented.
+- [ ] Speed: implement and test 100%, Turbo and Slow Motion against core timing and audio queue behaviour.
+- [ ] Music: integrate an actual menu music asset/source, mixer, lifecycle and mute/volume control.
+- [ ] UI sounds: integrate a real sound bank and test focus/accept/back sounds.
+- [ ] CRT / Scanlines: implement Xenos-compatible runtime passes, expose only compiled/validated presets and measure frame cost on hardware.
+- [ ] Shader preset management: enumerate only presets with a compatible Xenos pass; do not expose unsupported PC shader files as working choices.
+- [ ] Library: implement favourite toggle/persistence; the scanner currently initializes every ROM's `favorite` flag to false.
+- [ ] Library: implement sorting controls (title/system) and preserve current selection across sort/rescan.
+- [ ] Saves: confirm SRAM autosave timing on unload/exit and verify all ten save-state slots across app restart.
+- [ ] Full settings UX: expose a dedicated library-accessible settings entry, not only the in-game L3+R3 overlay.
+- [ ] Xbox 360: run video/audio/input/save/menu acceptance on real FREEBOOT/RGH hardware.
+
+No speed, music, UI-sound, CRT or scanline switch should be displayed as available until the corresponding runtime path exists. Current successful CI is build/host evidence only, not hardware acceptance.

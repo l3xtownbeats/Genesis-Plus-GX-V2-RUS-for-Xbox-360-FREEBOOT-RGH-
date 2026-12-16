@@ -17,3 +17,9 @@ add_executable(rom_scanner_test
     ../src/menu/library_menu.c)
 target_include_directories(rom_scanner_test PRIVATE ../src ../src/menu)
 add_test(NAME rom_scanner_test COMMAND rom_scanner_test)
+
+add_executable(core_options_test
+    core_options_test.c
+    ../src/core/core_options.c)
+target_include_directories(core_options_test PRIVATE ../src)
+add_test(NAME core_options_test COMMAND core_options_test)

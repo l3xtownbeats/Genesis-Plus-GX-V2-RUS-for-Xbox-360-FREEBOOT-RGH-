@@ -344,3 +344,51 @@ The `_XBOX` macro avoided `sys/mman.h` but also selected a legacy Xbox 360 XDK p
 - Ни успешная компиляция, ни статическая линковка не доказывают корректность аудио-тайминга, аппаратного видеовывода, SRAM и save states.
 - Внутренняя проверка на реальной Xbox 360 FREEBOOT/RGH остаётся обязательной.
 - Нет пока проверенного подтверждения запуска реального ROM; отмечать это как готовое нельзя до CI PASS и console smoke test.
+
+
+## 26. Generated clean cosmic/Earth background — 16 December 2026
+
+A separate background generator now creates the approved composition style without baking any menu UI into the texture.
+
+- Added `tools/generate_genesis_pro_background.py`: deterministic deep-space star field, Earth with atmospheric rim, and a 16-bit console/controller silhouette.
+- Outputs `assets/background/menu_background_1280x720.png` for preview and opaque `menu_background.dds` in DXT1/BC1 for the Xbox 360 background loader.
+- The full Library screenshot remains a design reference only; labels, panels, cover art, metadata and controller hints remain dynamic ImGui content.
+- Added a mandatory XEX workflow step to generate both files before CMake configuration, then verify both are copied beside the XEX.
+- Added host tests for 16:9 image output, scene variation, DDS header, DXT1 FourCC and payload size.
+- Local test source on HOME-PC was clean before switching from the roadmap base to `feature/genesis-pro-runtime-settings-20261216`; the previous package-root XEX and save directories were not modified.
+
+### Verification
+
+- Host CI run `49680959587`: **SUCCESS**. CMake host tests, DDS preparation tests, generated-background tests, UI asset tests, static-core IO patch tests and XSDK sampler patch tests all passed.
+- Menu CI run `49680959586`: **SUCCESS**.
+- XEX build run `49680959585`: launched for the updated PR head; final native build and asset packaging must pass before publishing a replacement XEX.
+- Physical Xbox 360 Xenos background appearance, color quality, and frame-time remain unverified. No Xenia run is used as hardware acceptance.
+
+
+## 27. XEX package with generated background — 16 December 2026
+
+GitHub Actions XEX run `49681258375` (#40) completed with **SUCCESS** on head `ceb0c418c2fdd4ad9006b5690e1b4805a844b929`.
+
+- Static Genesis Plus GX Xenon core build: passed.
+- XSDK runtime and shader compiler: passed.
+- Clean background generation: passed.
+- XEX link/package: passed.
+- Runtime asset verification: passed.
+- GitHub artifact upload: passed.
+
+Artifact: `genesis-pro-xbox360-package`, 22,983,745 bytes, artifact SHA-256 `edb3b7b8942840588dc191dede33dda49dfa9ee05d472a6d34dec1f0ec2273fc`.
+Extracted `genesis_pro.xex`: 7,860,224 bytes, SHA-256 `89f8cfae7c9b14a92f4236d7b99ccb7a5935be1aba1a8b2c5162a643beba1265`.
+DDS: 1280x720, DXT1/BC1, 460,928 bytes; header and computed block payload length match exactly.
+PNG preview: `assets/background/menu_background_1280x720.png`.
+
+The ZIP was independently checked with `testzip()`; all 848 entries passed archive integrity.
+
+### Spiral-galaxy artwork refinement
+
+After inspecting the first PNG preview, added a four-arm spiral-galaxy layer to the separate background generator and documented the new composition. The newer head is `48ab2de2d4f0a21d75f91769d6ffeca487f4ffd2`.
+
+- Host tests #41: **SUCCESS**.
+- Menu tests #26: **SUCCESS**.
+- XEX build #42: launched; its package must replace run #40 only after link, asset verification and artifact upload all pass.
+
+Physical Xbox 360 rendering, color quality, memory use, frame-time and actual ROM execution remain unverified. Xenia is not used as hardware acceptance.

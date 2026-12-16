@@ -8,6 +8,7 @@ on:
       - "src/menu/**"
       - "src/library/**"
       - "tests/**"
+      - "tools/**"
       - ".github/workflows/genesis-pro-host-tests.yml"
   pull_request:
     branches:
@@ -33,7 +34,12 @@ jobs:
         run: python -m pip install --disable-pip-version-check Pillow
       - name: Test Xenos DDS background preparation
         run: python -m unittest discover -s tests -p "test_prepare_background.py" -v
+      - name: Test generated GENESIS PRO cosmic background
+        run: python -m unittest discover -s tests -p "test_genesis_pro_background.py" -v
       - name: Test transparent UI PNG asset generator
         run: python -m unittest discover -s tests -p "test_generate_ui_assets.py" -v
       - name: Test standalone static core IO patch
         run: python -m unittest discover -s tests -p "test_patch_genesis_plus_gx_static_io.py" -v
+
+      - name: Test XSDK ImGui sampler callback patch
+        run: python -m unittest discover -s tests -p "test_patch_imgui_xsdk_sampler.py" -v

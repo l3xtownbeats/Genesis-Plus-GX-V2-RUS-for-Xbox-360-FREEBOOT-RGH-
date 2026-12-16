@@ -8,12 +8,14 @@ on:
       - "src/**"
       - "xbox360/**"
       - "assets/**"
+      - "tools/**"
       - ".github/workflows/genesis-pro-xbox360-build.yml"
   pull_request:
     paths:
       - "src/**"
       - "xbox360/**"
       - "assets/**"
+      - "tools/**"
       - ".github/workflows/genesis-pro-xbox360-build.yml"
 
 permissions:
@@ -40,6 +42,8 @@ jobs:
         run: git clone --depth 1 --recurse-submodules https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
       - name: Checkout imgui-xenon
         run: git clone --depth 1 --branch xenon https://github.com/xenosworks/imgui-xenon.git "$HOME/imgui-xenon"
+      - name: Patch XSDK sampler selection callbacks
+        run: python3 tools/patch_imgui_xsdk_sampler.py "$HOME/imgui-xenon"
       - name: Cache PowerPC XSDK toolchain
         id: toolchain-cache
         uses: actions/cache@v4
@@ -81,6 +85,12 @@ jobs:
           set -o pipefail
           python3 tools/generate_ui_assets.py --output assets/ui
           test "$(find assets/ui -name '*.png' -type f | wc -l)" -eq 36
+      - name: Generate clean cosmic Earth and console background
+        run: |
+          set -o pipefail
+          python3 tools/generate_genesis_pro_background.py --output-dir assets/background
+          test -s assets/background/menu_background_1280x720.png
+          test -s assets/background/menu_background.dds
       - name: Configure GENESIS PRO XEX
         run: |
           set -o pipefail
@@ -101,6 +111,8 @@ jobs:
           test -s build/xbox360/genesis_pro.xex
           test -s build/xbox360/assets/ui/manifest.json
           test "$(find build/xbox360/assets/ui -name '*.png' -type f | wc -l)" -eq 36
+          test -s build/xbox360/assets/background/menu_background.dds
+          test -s build/xbox360/assets/background/menu_background_1280x720.png
           test -s build/xbox360/source/Genesis-Plus-GX/libretro/libretro.c
           test -s build/xbox360/source/Genesis-Plus-GX/LICENSE.txt
           ls -lh build/xbox360/genesis_pro.xex
