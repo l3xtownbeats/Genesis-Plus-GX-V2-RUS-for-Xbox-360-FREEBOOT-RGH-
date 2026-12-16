@@ -18,8 +18,8 @@ constexpr ImGuiWindowFlags ROOT_FLAGS =
     ImGuiWindowFlags_NoBringToFrontOnFocus |
     ImGuiWindowFlags_NoBackground;
 
-const ImVec4 CYAN(0.20f, 0.82f, 1.00f, 1.00f);
-const ImVec4 GOLD(1.00f, 0.72f, 0.12f, 1.00f);
+const ImVec4 CYAN(0.56f, 0.89f, 1.00f, 1.00f);
+const ImVec4 GOLD(1.00f, 0.72f, 0.00f, 1.00f);
 const ImVec4 GREEN(0.08f, 0.98f, 0.48f, 1.00f);
 const ImVec4 TEXT(0.91f, 0.94f, 1.00f, 1.00f);
 const ImVec4 MUTED(0.64f, 0.73f, 0.88f, 1.00f);
@@ -39,7 +39,7 @@ void draw_panel(ImDrawList* draw, const gx_menu_rect& rect, bool strong = false)
 {
     const ImVec2 minimum = min_point(rect);
     const ImVec2 maximum = max_point(rect);
-    const ImU32 fill = strong ? IM_COL32(4, 15, 47, 194) : IM_COL32(4, 12, 37, 180);
+    const ImU32 fill = strong ? IM_COL32(8, 22, 60, 217) : IM_COL32(8, 22, 60, 195);
     draw->AddRectFilled(minimum, maximum, fill, 12.0f);
     draw->AddRectFilledMultiColor(
         ImVec2(minimum.x + 2.0f, minimum.y + 2.0f),
@@ -50,7 +50,7 @@ void draw_panel(ImDrawList* draw, const gx_menu_rect& rect, bool strong = false)
                   ImVec2(maximum.x - 14.0f, minimum.y + 2.0f),
                   IM_COL32(104, 211, 255, 150), 1.2f);
     draw->AddRect(minimum, maximum,
-        strong ? IM_COL32(25, 183, 255, 238) : IM_COL32(40, 151, 229, 195),
+        strong ? IM_COL32(60, 200, 255, 245) : IM_COL32(60, 200, 255, 210),
         12.0f, 0, strong ? 2.4f : 1.6f);
 }
 
@@ -161,8 +161,7 @@ MenuAction draw_library_menu(gx_library_menu* menu,
 
     const ImVec2 display = ImGui::GetIO().DisplaySize;
     gx_main_menu_layout layout{};
-    if (!gx_main_menu_layout_compute(display.x, display.y,
-                                     display.x * 0.018f, display.y * 0.018f,
+    if (!gx_main_menu_layout_compute(display.x, display.y, 0.0f, 0.0f,
                                      &layout))
         return MenuAction::None;
 
