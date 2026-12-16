@@ -60,6 +60,13 @@ jobs:
             echo "Direct XAM timezone import remains in XSDK" >&2
             exit 1
           fi
+      - name: Test XSDK GPU diagnostics patch
+        run: python3 -m unittest discover -s tests -p "test_patch_xsdk_gpu_diagnostics.py" -v
+      - name: Add Xenia GPU startup diagnostics
+        run: |
+          set -euo pipefail
+          python3 tools/patch_xsdk_gpu_diagnostics.py "$HOME/xsdk"
+          grep -q "GENESIS_PRO_XENIA_GPU_DIAGNOSTICS" "$HOME/xsdk/src/gpu.c"
       - name: Checkout imgui-xenon
         run: git clone --depth 1 --branch xenon https://github.com/xenosworks/imgui-xenon.git "$HOME/imgui-xenon"
       - name: Patch XSDK sampler selection callbacks
