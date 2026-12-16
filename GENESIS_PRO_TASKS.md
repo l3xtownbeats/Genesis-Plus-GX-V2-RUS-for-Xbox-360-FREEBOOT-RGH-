@@ -338,5 +338,17 @@
 - [x] Produce a 1280x720 preview PNG and opaque DXT1/BC1 DDS.
 - [x] Add automated host tests for image aspect/variation and DDS structure.
 - [x] Generate assets in the Xbox 360 XEX workflow and verify that both files are packaged beside the XEX.
-- [ ] Inspect generated PNG visually against the Library reference.
+- [x] Inspect generated PNG preview; add a spiral-galaxy layer after the first visual review.
 - [ ] Confirm DDS rendering, color quality and memory/frame impact on real Xbox 360 hardware.
+
+
+## 27. Verified background XEX package
+
+- [x] Complete XEX build #40 with background generator enabled.
+- [x] Verify both background files are present beside the XEX.
+- [x] Validate the 1280x720 DXT1 DDS header and exact payload size.
+- [x] Validate ZIP integrity and calculate XEX / artifact SHA-256.
+- [x] Add spiral-galaxy artwork refinement.
+- [x] Pass host tests #41 and menu tests #26 on the refined artwork head.
+- [ ] Complete XEX build #42 and verify the refined background package.
+- [ ] Confirm DDS appearance, color quality and memory/frame impact on real Xbox 360 hardware.
