@@ -239,25 +239,19 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     draw->AddRect(ImVec2(dpad_center.x - 15.0f, dpad_center.y - 5.0f),
                   ImVec2(dpad_center.x + 15.0f, dpad_center.y + 5.0f),
                   IM_COL32(72, 198, 255, 235), 2.0f, 0, 1.5f);
-    ImGui::SetCursorScreenPos(ImVec2(layout.library_panel.x + 82.0f,
-                                     layout.library_panel.y + 16.0f));
-    ImGui::TextColored(CYAN, "БИБЛИОТЕКА ИГР");
+    /* Header text is drawn once at the reference 24 px size above. */
 
     const gx_menu_rect categories[] = {
-        { layout.library_categories.x, layout.library_categories.y,
-          layout.library_categories.width * 0.18f, layout.library_categories.height },
-        { layout.library_categories.x + layout.library_categories.width * 0.20f,
-          layout.library_categories.y, layout.library_categories.width * 0.15f,
-          layout.library_categories.height },
-        { layout.library_categories.x + layout.library_categories.width * 0.37f,
-          layout.library_categories.y, layout.library_categories.width * 0.15f,
-          layout.library_categories.height },
-        { layout.library_categories.x + layout.library_categories.width * 0.54f,
-          layout.library_categories.y, layout.library_categories.width * 0.15f,
-          layout.library_categories.height },
-        { layout.library_categories.x + layout.library_categories.width * 0.71f,
-          layout.library_categories.y, layout.library_categories.width * 0.25f,
-          layout.library_categories.height }
+        { layout.canvas.x + 159.0f * ui_scale, layout.canvas.y + 163.0f * ui_scale,
+          70.0f * ui_scale, 30.0f * ui_scale },
+        { layout.canvas.x + 232.0f * ui_scale, layout.canvas.y + 163.0f * ui_scale,
+          70.0f * ui_scale, 30.0f * ui_scale },
+        { layout.canvas.x + 306.0f * ui_scale, layout.canvas.y + 163.0f * ui_scale,
+          70.0f * ui_scale, 30.0f * ui_scale },
+        { layout.canvas.x + 381.0f * ui_scale, layout.canvas.y + 163.0f * ui_scale,
+          70.0f * ui_scale, 30.0f * ui_scale },
+        { layout.canvas.x + 465.0f * ui_scale, layout.canvas.y + 163.0f * ui_scale,
+          78.0f * ui_scale, 30.0f * ui_scale }
     };
     draw_category(menu, GX_LIBRARY_FILTER_ALL, categories[0], "ВСЕ");
     draw_category(menu, GX_LIBRARY_FILTER_MEGA_DRIVE, categories[1], "MD");
