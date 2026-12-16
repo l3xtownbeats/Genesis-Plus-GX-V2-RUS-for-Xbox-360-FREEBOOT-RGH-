@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/genesis-pro-roadmap-20261215
+      - feature/genesis-pro-runtime-settings-20261216
     paths:
       - "src/**"
       - "xbox360/**"
@@ -38,8 +39,25 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 python3-pil cmake ninja-build git glslang-tools
-      - name: Checkout xsdk
-        run: git clone --depth 1 --recurse-submodules https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
+      - name: Checkout pinned XSDK
+        run: |
+          set -euo pipefail
+          XSDK_COMMIT="9e6de98f6b5d737bce0fecd2864edae94bdd2637"
+          git clone --depth 1 --recurse-submodules https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
+          git -C "$HOME/xsdk" fetch --depth 1 origin "$XSDK_COMMIT"
+          git -C "$HOME/xsdk" checkout --detach "$XSDK_COMMIT"
+          git -C "$HOME/xsdk" submodule update --init --recursive
+          test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_COMMIT"
+      - name: Patch XSDK timezone lookup for Xenia
+        run: |
+          set -euo pipefail
+          python3 tools/patch_xsdk_timezone.py "$HOME/xsdk"
+          grep -q "GENESIS_PRO_XENIA_TIMEZONE_COMPAT" "$HOME/xsdk/src/system.c"
+          grep -q "xsdk_get_time_zone_information(&zone)" "$HOME/xsdk/src/system.c"
+          if grep -Fq "GetTimeZoneInformation(&zone)" "$HOME/xsdk/src/system.c"; then
+            echo "Direct XAM timezone import remains in XSDK" >&2
+            exit 1
+          fi
       - name: Checkout imgui-xenon
         run: git clone --depth 1 --branch xenon https://github.com/xenosworks/imgui-xenon.git "$HOME/imgui-xenon"
       - name: Patch XSDK sampler selection callbacks
