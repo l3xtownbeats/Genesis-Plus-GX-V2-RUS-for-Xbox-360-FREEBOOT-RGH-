@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <cerrno>
 #include <sys/stat.h>
 #include <libretro.h>
@@ -418,6 +419,10 @@ int main()
     bool previous_overlay_combo = false;
     bool overlay_open = false;
     bool capture_binding = false;
+    int pending_save_overwrite = -1;
+    int pending_state_load = -1;
+    bool confirm_game_reset = false;
+    bool confirm_return_library = false;
     bool capture_dirty = false;
     unsigned capture_player = 0U;
     unsigned capture_button = RETRO_DEVICE_ID_JOYPAD_A;
@@ -716,26 +721,58 @@ int main()
                         "Слот 6", "Слот 7", "Слот 8", "Слот 9", "Слот 10"
                     };
                     ImGui::Combo("СОХРАНЕНИЕ", &save_slot, slot_names, 10);
+                    gx_save_slot_info selected_slot{};
+                    const bool slot_info_ready = gx_gpgx_save_slot_info(
+                        static_cast<unsigned>(save_slot), &selected_slot);
+                    if (slot_info_ready && selected_slot.exists && selected_slot.valid) {
+                        const std::time_t saved_at =
+                            static_cast<std::time_t>(selected_slot.saved_at_utc);
+                        const std::tm* local_time = std::localtime(&saved_at);
+                        char saved_label[64] = "ВРЕМЯ НЕ ОПРЕДЕЛЕНО";
+                        if (local_time != nullptr)
+                            (void)std::strftime(saved_label, sizeof(saved_label),
+                                                "%d.%m.%Y  %H:%M", local_time);
+                        ImGui::TextColored(ImVec4(0.20f, 0.90f, 0.58f, 1.0f),
+                            "СЛОТ %02d  •  %s  •  %u КБ",
+                            save_slot + 1, saved_label,
+                            static_cast<unsigned>((selected_slot.payload_bytes + 1023U) / 1024U));
+                    } else if (slot_info_ready && selected_slot.exists) {
+                        ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.30f, 1.0f),
+                            "СЛОТ %02d  •  ПОВРЕЖДЁН / НЕСОВМЕСТИМ", save_slot + 1);
+                    } else {
+                        ImGui::TextDisabled("СЛОТ %02d  •  ПУСТ", save_slot + 1);
+                    }
+
                     if (ImGui::Button("ПРОДОЛЖИТЬ", ImVec2(185.0f, 42.0f)))
                         overlay_open = false;
                     ImGui::SameLine();
-                    if (ImGui::Button("СБРОСИТЬ ИГРУ", ImVec2(185.0f, 42.0f)))
-                        gx_gpgx_reset();
+                    if (ImGui::Button("СБРОСИТЬ ИГРУ", ImVec2(185.0f, 42.0f))) {
+                        confirm_game_reset = true;
+                        ImGui::OpenPopup("Подтвердить сброс##gx_reset");
+                    }
 
                     if (ImGui::Button("СОХРАНИТЬ СОСТОЯНИЕ",
                                       ImVec2(250.0f, 42.0f))) {
-                        const bool ok =
-                            gx_gpgx_save_state(static_cast<unsigned>(save_slot));
-                        xsdk_log_write("GENESIS PRO: save state slot %d %s",
-                                       save_slot + 1, ok ? "saved" : "failed");
+                        if (selected_slot.exists) {
+                            pending_save_overwrite = save_slot;
+                            ImGui::OpenPopup("Перезаписать слот##gx_save_overwrite");
+                        } else {
+                            const bool ok = gx_gpgx_save_state(
+                                static_cast<unsigned>(save_slot));
+                            xsdk_log_write("GENESIS PRO: save state slot %d %s",
+                                           save_slot + 1, ok ? "saved" : "failed");
+                        }
                     }
                     ImGui::SameLine();
                     if (ImGui::Button("ЗАГРУЗИТЬ СОСТОЯНИЕ",
                                       ImVec2(250.0f, 42.0f))) {
-                        const bool ok =
-                            gx_gpgx_load_state(static_cast<unsigned>(save_slot));
-                        xsdk_log_write("GENESIS PRO: load state slot %d %s",
-                                       save_slot + 1, ok ? "loaded" : "failed");
+                        if (selected_slot.exists && selected_slot.valid) {
+                            pending_state_load = save_slot;
+                            ImGui::OpenPopup("Подтвердить загрузку##gx_load_state");
+                        } else {
+                            std::snprintf(status_text, sizeof(status_text), "%s",
+                                selected_slot.exists ? "СЛОТ ПОВРЕЖДЁН" : "СЛОТ ПУСТ");
+                        }
                     }
 
                     if (ImGui::Button("СОХРАНИТЬ SRAM",
@@ -747,8 +784,8 @@ int main()
                     ImGui::SameLine();
                     if (ImGui::Button("В БИБЛИОТЕКУ",
                                       ImVec2(250.0f, 42.0f))) {
-                        gx_gpgx_unload_game();
-                        overlay_open = false;
+                        confirm_return_library = true;
+                        ImGui::OpenPopup("Вернуться в библиотеку##gx_return_library");
                     }
                     ImGui::EndTabItem();
                 }
@@ -801,6 +838,81 @@ int main()
                     ImGui::EndTabItem();
                 }
                 ImGui::EndTabBar();
+            }
+
+            if (ImGui::BeginPopupModal("Перезаписать слот##gx_save_overwrite",
+                                       nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::Text("Слот %d уже содержит сохранение.", pending_save_overwrite + 1);
+                ImGui::Text("Старое состояние будет заменено новым.");
+                if (ImGui::Button("ПЕРЕЗАПИСАТЬ", ImVec2(190.0f, 40.0f))) {
+                    const int slot = pending_save_overwrite;
+                    const bool ok = slot >= 0 &&
+                        gx_gpgx_save_state(static_cast<unsigned>(slot));
+                    xsdk_log_write("GENESIS PRO: overwrite save slot %d %s",
+                                   slot + 1, ok ? "saved" : "failed");
+                    pending_save_overwrite = -1;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("ОТМЕНА", ImVec2(130.0f, 40.0f))) {
+                    pending_save_overwrite = -1;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+
+            if (ImGui::BeginPopupModal("Подтвердить загрузку##gx_load_state",
+                                       nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::Text("Загрузить сохранение из слота %d?", pending_state_load + 1);
+                ImGui::Text("Текущее состояние игры будет заменено.");
+                if (ImGui::Button("ЗАГРУЗИТЬ", ImVec2(170.0f, 40.0f))) {
+                    const int slot = pending_state_load;
+                    const bool ok = slot >= 0 &&
+                        gx_gpgx_load_state(static_cast<unsigned>(slot));
+                    xsdk_log_write("GENESIS PRO: load state slot %d %s",
+                                   slot + 1, ok ? "loaded" : "failed");
+                    pending_state_load = -1;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("ОТМЕНА", ImVec2(130.0f, 40.0f))) {
+                    pending_state_load = -1;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+
+            if (ImGui::BeginPopupModal("Подтвердить сброс##gx_reset",
+                                       nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::Text("Сбросить игру и начать эмуляцию заново?");
+                if (ImGui::Button("СБРОСИТЬ", ImVec2(170.0f, 40.0f))) {
+                    gx_gpgx_reset();
+                    confirm_game_reset = false;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("ОТМЕНА", ImVec2(130.0f, 40.0f))) {
+                    confirm_game_reset = false;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+
+            if (ImGui::BeginPopupModal("Вернуться в библиотеку##gx_return_library",
+                                       nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::Text("Выгрузить игру и вернуться в библиотеку?");
+                if (ImGui::Button("В БИБЛИОТЕКУ", ImVec2(190.0f, 40.0f))) {
+                    gx_gpgx_unload_game();
+                    overlay_open = false;
+                    confirm_return_library = false;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("ОТМЕНА", ImVec2(130.0f, 40.0f))) {
+                    confirm_return_library = false;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
             }
 
             ImGui::Separator();
