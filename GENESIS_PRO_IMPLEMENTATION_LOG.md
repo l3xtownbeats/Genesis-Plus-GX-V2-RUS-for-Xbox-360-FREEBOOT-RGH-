@@ -344,3 +344,22 @@ The `_XBOX` macro avoided `sys/mman.h` but also selected a legacy Xbox 360 XDK p
 - Ни успешная компиляция, ни статическая линковка не доказывают корректность аудио-тайминга, аппаратного видеовывода, SRAM и save states.
 - Внутренняя проверка на реальной Xbox 360 FREEBOOT/RGH остаётся обязательной.
 - Нет пока проверенного подтверждения запуска реального ROM; отмечать это как готовое нельзя до CI PASS и console smoke test.
+
+
+## 26. Generated clean cosmic/Earth background — 16 December 2026
+
+A separate background generator now creates the approved composition style without baking any menu UI into the texture.
+
+- Added `tools/generate_genesis_pro_background.py`: deterministic deep-space star field, Earth with atmospheric rim, and a 16-bit console/controller silhouette.
+- Outputs `assets/background/menu_background_1280x720.png` for preview and opaque `menu_background.dds` in DXT1/BC1 for the Xbox 360 background loader.
+- The full Library screenshot remains a design reference only; labels, panels, cover art, metadata and controller hints remain dynamic ImGui content.
+- Added a mandatory XEX workflow step to generate both files before CMake configuration, then verify both are copied beside the XEX.
+- Added host tests for 16:9 image output, scene variation, DDS header, DXT1 FourCC and payload size.
+- Local test source on HOME-PC was clean before switching from the roadmap base to `feature/genesis-pro-runtime-settings-20261216`; the previous package-root XEX and save directories were not modified.
+
+### Verification
+
+- Host CI run `49680959587`: **SUCCESS**. CMake host tests, DDS preparation tests, generated-background tests, UI asset tests, static-core IO patch tests and XSDK sampler patch tests all passed.
+- Menu CI run `49680959586`: **SUCCESS**.
+- XEX build run `49680959585`: launched for the updated PR head; final native build and asset packaging must pass before publishing a replacement XEX.
+- Physical Xbox 360 Xenos background appearance, color quality, and frame-time remain unverified. No Xenia run is used as hardware acceptance.
