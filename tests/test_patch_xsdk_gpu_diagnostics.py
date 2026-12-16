@@ -50,7 +50,7 @@ class XsdkGpuDiagnosticsTests(unittest.TestCase):
 
     def test_rejects_unexpected_xsdk_source_layout(self) -> None:
         with self.assertRaises(RuntimeError):
-            patch_text(FIXTURE.replace("VdInitializeRingBuffer(", "/* upstream changed */ VdInitializeRingBuffer("))
+            patch_text(FIXTURE.replace("VdInitializeRingBuffer(", "VdInitializeRingBufferChanged("))
 
 
 if __name__ == "__main__":
