@@ -243,7 +243,8 @@
 - [ ] Реализовать реальную загрузку ROM и запуск на Mega Drive / Master System / Game Gear / SG-1000.
 - [ ] Подключить SRAM, serialize/unserialize и 10 слотов save states.
 - [ ] Подключить Xenos texture loader для UI PNG assets или скомпилированного texture pack.
-- [ ] Подключить DDS фон и подтвердить визуальную сверку на консоли.
+- [x] Добавить автоматическую генерацию чистого 1280x720 PNG + DXT1/BC1 DDS-фона и проверку его упаковки в XEX CI.
+- [ ] Подтвердить фактический вид фона и качество текстуры на реальной Xbox 360 Xenos.
 - [ ] Привязать лёгкий CRT shader к игровому render pass; измерить время кадра.
 - [ ] Оптимизировать и измерить HQx/xBR/CRT-Royale/Mega Bezel; не включать несовместимые shader в release.
 - [ ] Протестировать запуск, длительную сессию, возврат в dashboard и файловые операции на реальной Xbox 360 FREEBOOT/RGH.
@@ -329,3 +330,13 @@
 - [ ] Провести smoke test на реальной Xbox 360 FREEBOOT/RGH.
 
 **Текущий статус:** реализация host adapter закоммичена; CI run 49612335773 выполняется. Ни один hardware acceptance пункт пока не закрыт.
+
+
+## 26. Clean cosmic main-menu background
+
+- [x] Generate a separate space/Earth/console/controller illustration without embedded UI.
+- [x] Produce a 1280x720 preview PNG and opaque DXT1/BC1 DDS.
+- [x] Add automated host tests for image aspect/variation and DDS structure.
+- [x] Generate assets in the Xbox 360 XEX workflow and verify that both files are packaged beside the XEX.
+- [ ] Inspect generated PNG visually against the Library reference.
+- [ ] Confirm DDS rendering, color quality and memory/frame impact on real Xbox 360 hardware.
