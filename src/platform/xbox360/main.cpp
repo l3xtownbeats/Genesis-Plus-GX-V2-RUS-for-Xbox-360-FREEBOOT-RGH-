@@ -840,7 +840,7 @@ int main()
         xsdk_present_end();
     }
 
-    if (!save_library_favorites(library))
+    if (scan_ok && !save_library_favorites(library))
         xsdk_log_write("GENESIS PRO: final favorite list save failed");
     gx_gpgx_shutdown();
     xsdk_present_close();
