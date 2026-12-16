@@ -32,8 +32,8 @@ static void fake_text(void *context, const gx_menu_rect *rect,
     assert(rect != NULL && text != NULL);
     (void)role; (void)align; (void)scale;
     ++f->texts;
-    if (strcmp(text, "Sonic 2") == 0) f->saw_selected_title = true;
-    if (strcmp(text, "Alex Kidd") == 0) f->saw_second_title = true;
+    if (strcmp(text, "Alex Kidd") == 0) f->saw_selected_title = true;
+    if (strcmp(text, "Sonic 2") == 0) f->saw_second_title = true;
     if (strstr(text, "L3 + R3") != NULL) f->saw_controller_hints = true;
     if (strcmp(text, "НЕ ОПРЕДЕЛЕНО") == 0) f->saw_unknown = true;
 }
@@ -49,7 +49,7 @@ static void fake_image(void *context, const gx_menu_rect *rect,
 
 int main(void)
 {
-    static const gx_library_game games[] = {
+    static gx_library_game games[] = {
         { "Sonic 2", "roms/sonic2.bin", NULL, NULL, NULL, NULL,
           GX_LIBRARY_SYSTEM_MEGA_DRIVE, GX_LIBRARY_LAUNCH_READY,
           0U, false, false },
