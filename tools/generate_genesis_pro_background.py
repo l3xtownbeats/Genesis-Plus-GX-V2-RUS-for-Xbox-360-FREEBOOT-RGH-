@@ -144,6 +144,58 @@ def render_background(width: int = WIDTH, height: int = HEIGHT) -> Image.Image:
                 fill=(95,165,255,90), width=max(1,round(scale)))
     base = Image.alpha_composite(base, stars)
 
+    # A bright spiral galaxy sits in the negative space between the UI panels.
+    # Layered bloom, curved arms and dust knots keep it visible at 720p without
+    # overwhelming the blue glass UI or the Earth horizon.
+    galaxy = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(galaxy, "RGBA")
+    cx, cy = 790 * scale, 222 * scale
+    glow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    gld = ImageDraw.Draw(glow, "RGBA")
+    gld.ellipse((cx-260*scale, cy-145*scale, cx+260*scale, cy+145*scale),
+                fill=(66, 92, 205, 64))
+    gld.ellipse((cx-150*scale, cy-95*scale, cx+150*scale, cy+95*scale),
+                fill=(123, 94, 206, 80))
+    glow = glow.filter(ImageFilter.GaussianBlur(max(2, round(38*scale))))
+    galaxy = Image.alpha_composite(galaxy, glow)
+    gd = ImageDraw.Draw(galaxy, "RGBA")
+    arm_colors = [
+        (77, 146, 255), (147, 103, 226),
+        (77, 188, 245), (222, 128, 198)
+    ]
+    for arm in range(4):
+        points = []
+        knots = []
+        for step in range(420):
+            t = 0.12 + step / 419 * 5.35
+            radius = (8 + 43 * t) * scale
+            angle = t * 1.43 + arm * (math.pi / 2.0) + 0.35
+            x = cx + math.cos(angle) * radius * 1.46
+            y = cy + math.sin(angle) * radius * 0.70
+            points.append((round(x), round(y)))
+            if step % 12 == 0:
+                knots.append((x, y, t))
+        color = arm_colors[arm]
+        gd.line(points, fill=(*color, 46), width=max(2, round(25*scale)))
+        gd.line(points, fill=(*color, 86), width=max(1, round(9*scale)))
+        for x, y, t in knots:
+            alpha = max(20, min(125, int(118 - t * 13)))
+            radius = rng.uniform(1.0, 4.2) * scale
+            gd.ellipse((x-radius*2.2, y-radius*1.3,
+                        x+radius*2.2, y+radius*1.3),
+                       fill=(*color, alpha))
+    # Warm-white galactic core with a subtle amber centre.
+    for radius, color, alpha in [
+        (82, (112, 132, 255), 20), (53, (184, 155, 242), 34),
+        (29, (255, 194, 139), 72), (13, (255, 231, 190), 150),
+        (5, (255, 250, 225), 230)
+    ]:
+        gd.ellipse((cx-radius*scale, cy-radius*.58*scale,
+                    cx+radius*scale, cy+radius*.58*scale),
+                   fill=(*color, alpha))
+    galaxy = galaxy.filter(ImageFilter.GaussianBlur(max(1, round(1.1*scale))))
+    base = Image.alpha_composite(base, galaxy)
+
     # Earth: the atmospheric halo is placed separately from the opaque sphere.
     earth_d = round(570 * scale)
     earth_x, earth_y = round(30*scale), round(138*scale)
