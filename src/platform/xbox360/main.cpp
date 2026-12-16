@@ -329,9 +329,16 @@ int main()
                    core_api);
 
     const NTSTATUS splash = xsdk_splash_show(kSplashMs);
-    if (!NT_SUCCESS(splash))
+    if (!NT_SUCCESS(splash)) {
         xsdk_log_write("GENESIS PRO: splash failed 0x%08X",
                        static_cast<unsigned>(splash));
+        // xsdk_gpu_open can time out after the ring and writeback memory have
+        // been handed to the command processor. In that case XSDK deliberately
+        // keeps those allocations alive; opening the GPU again would hit
+        // xsdk_gpu_open's !ring assertion and could free memory still in use.
+        xsdk_log_write("GENESIS PRO: stopping after splash GPU failure; refusing unsafe GPU re-open");
+        return 1;
+    }
 
     NTSTATUS status = xsdk_gpu_open();
     if (!NT_SUCCESS(status)) {
