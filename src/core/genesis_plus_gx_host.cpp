@@ -710,7 +710,7 @@ bool gx_gpgx_save_slot_info(unsigned slot, gx_save_slot_info *info)
         return false;
 
     struct stat file_status{};
-    if (stat(path, &file_status) != 0 || (file_status.st_mode & S_IFDIR) != 0)
+    if (stat(path, &file_status) != 0 || S_ISDIR(file_status.st_mode))
         return true;
     info->exists = true;
 
