@@ -352,3 +352,28 @@
 - [x] Pass host tests #41 and menu tests #26 on the refined artwork head.
 - [ ] Complete XEX build #42 and verify the refined background package.
 - [ ] Confirm DDS appearance, color quality and memory/frame impact on real Xbox 360 hardware.
+
+
+## 28. Remaining settings and library acceptance — 16 December 2026
+
+This checklist distinguishes implemented runtime functions from requested functions that must not be presented as working yet.
+
+- [x] Video sampler: Nearest and Bilinear are connected to the XSDK sampler callbacks.
+- [x] Game viewport: Original 4:3, Integer, Fit and Stretch sizing plus aspect and overscan controls are applied in the game view.
+- [x] Audio: game-volume control and mute are connected to the XSDK PCM path.
+- [x] Core options: actual Genesis Plus GX options are exposed through the in-game Core Options page, including the registered region and YM2612 options.
+- [x] Controls: player 1/2 button remapping is persisted in the frontend config.
+- [x] Saves: ten state slots and explicit SRAM save are exposed by the overlay.
+- [x] Library: ROM categories and rescan are implemented.
+- [ ] Speed: implement and test 100%, Turbo and Slow Motion against core timing and audio queue behaviour.
+- [ ] Music: integrate an actual menu music asset/source, mixer, lifecycle and mute/volume control.
+- [ ] UI sounds: integrate a real sound bank and test focus/accept/back sounds.
+- [ ] CRT / Scanlines: implement Xenos-compatible runtime passes, expose only compiled/validated presets and measure frame cost on hardware.
+- [ ] Shader preset management: enumerate only presets with a compatible Xenos pass; do not expose unsupported PC shader files as working choices.
+- [ ] Library: implement favourite toggle/persistence; the scanner currently initializes every ROM's `favorite` flag to false.
+- [ ] Library: implement sorting controls (title/system) and preserve current selection across sort/rescan.
+- [ ] Saves: confirm SRAM autosave timing on unload/exit and verify all ten save-state slots across app restart.
+- [ ] Full settings UX: expose a dedicated library-accessible settings entry, not only the in-game L3+R3 overlay.
+- [ ] Xbox 360: run video/audio/input/save/menu acceptance on real FREEBOOT/RGH hardware.
+
+No speed, music, UI-sound, CRT or scanline switch should be displayed as available until the corresponding runtime path exists. Current successful CI is build/host evidence only, not hardware acceptance.
