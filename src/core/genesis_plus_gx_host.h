@@ -36,6 +36,14 @@ uint32_t gx_gpgx_video_width(void);
 uint32_t gx_gpgx_video_height(void);
 float gx_gpgx_video_aspect(void);
 float gx_gpgx_frame_rate(void);
+typedef struct gx_save_slot_info {
+    bool exists;
+    bool valid;
+    uint64_t saved_at_utc;
+    uint32_t payload_bytes;
+} gx_save_slot_info;
+
+bool gx_gpgx_save_slot_info(unsigned slot, gx_save_slot_info *info);
 bool gx_gpgx_save_sram(void);
 bool gx_gpgx_save_state(unsigned slot);
 bool gx_gpgx_load_state(unsigned slot);
