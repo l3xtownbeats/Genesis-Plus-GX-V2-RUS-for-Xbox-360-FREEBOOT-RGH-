@@ -14,7 +14,7 @@ RPTR_INIT = "VdEnableRingBufferRPtrWriteBack(writeback_physical + RPTR_OFFSET, R
 SYSTEM_FENCE = "VdSetSystemCommandBufferGpuIdentifierAddress(&writeback[SYSTEM_FENCE_OFFSET / 4]);"
 SETUP_COMMENT = "// Without libxenon's set-up, only every third resolve writes (docs/HARDWARE.md)."
 SETUP_CALL = "xsdk_gpu_set_up();"
-FENCE_WAIT = "\tconst NTSTATUS status = xsdk_gpu_wait(xsdk_gpu_fence(), SET_UP_TIMEOUT_MS);"
+FENCE_WAIT = "const NTSTATUS status = xsdk_gpu_wait(xsdk_gpu_fence(), SET_UP_TIMEOUT_MS);"
 
 HELPER = """/* GENESIS_PRO_XENIA_GPU_DIAGNOSTICS: read-only ring/fence snapshots. */
 static void genesis_pro_gpu_diagnostic(const char *stage, uint32_t target_fence, NTSTATUS status)
