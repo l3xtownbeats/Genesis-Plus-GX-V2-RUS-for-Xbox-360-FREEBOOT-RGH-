@@ -180,22 +180,56 @@ MenuAction draw_library_menu(gx_library_menu* menu,
     draw_panel(draw, layout.selected_game_panel, true);
     draw_panel(draw, layout.controller_hints, true);
 
-    set_cursor(layout.brand, 4.0f, 3.0f);
-    ImGui::TextColored(TEXT, "GENESIS");
-    ImGui::SameLine();
-    ImGui::TextColored(CYAN, "PLUS GX");
-    ImGui::SameLine();
-    ImGui::TextColored(GOLD, "PRO");
+    const float ui_scale = layout.canvas.height / 720.0f;
+    const ImVec2 brand_origin(layout.brand.x, layout.brand.y);
+    draw->AddText(nullptr, 32.0f * ui_scale,
+        ImVec2(brand_origin.x, brand_origin.y + 17.0f * ui_scale),
+        IM_COL32(243, 249, 255, 255), "GENESIS");
+    draw->AddText(nullptr, 25.0f * ui_scale,
+        ImVec2(brand_origin.x + 148.0f * ui_scale,
+               brand_origin.y + 24.0f * ui_scale),
+        IM_COL32(143, 227, 255, 255), "PLUS GX");
+    draw->AddText(nullptr, 23.0f * ui_scale,
+        ImVec2(brand_origin.x + 267.0f * ui_scale,
+               brand_origin.y + 25.0f * ui_scale),
+        IM_COL32(255, 184, 0, 255), "PRO");
+    draw->AddLine(ImVec2(brand_origin.x, brand_origin.y + 66.0f * ui_scale),
+                  ImVec2(brand_origin.x + 331.0f * ui_scale,
+                         brand_origin.y + 66.0f * ui_scale),
+                  IM_COL32(60, 200, 255, 115), 1.0f * ui_scale);
 
-    set_cursor(layout.platform_logos, 8.0f, 8.0f);
-    ImGui::TextColored(CYAN, "SEGA");
-    ImGui::SameLine();
-    ImGui::TextDisabled("|");
-    ImGui::SameLine();
-    ImGui::TextColored(XBOX_GREEN, "XBOX");
-    ImGui::SameLine();
-    ImGui::TextColored(TEXT, "360");
+    const ImVec2 logos_origin(layout.platform_logos.x, layout.platform_logos.y);
+    draw->AddText(nullptr, 30.0f * ui_scale,
+        ImVec2(logos_origin.x, logos_origin.y + 2.0f * ui_scale),
+        IM_COL32(46, 143, 231, 255), "SEGA");
+    draw->AddLine(ImVec2(logos_origin.x + 137.0f * ui_scale,
+                         logos_origin.y + 3.0f * ui_scale),
+                  ImVec2(logos_origin.x + 137.0f * ui_scale,
+                         logos_origin.y + 38.0f * ui_scale),
+                  IM_COL32(158, 205, 235, 170), 1.0f * ui_scale);
+    const ImVec2 xbox_center(logos_origin.x + 177.0f * ui_scale,
+                             logos_origin.y + 20.0f * ui_scale);
+    draw->AddCircle(xbox_center, 15.0f * ui_scale,
+                    IM_COL32(120, 205, 117, 255), 32, 2.0f * ui_scale);
+    draw->AddLine(ImVec2(xbox_center.x - 8.0f * ui_scale,
+                         xbox_center.y - 7.0f * ui_scale),
+                  ImVec2(xbox_center.x + 8.0f * ui_scale,
+                         xbox_center.y + 7.0f * ui_scale),
+                  IM_COL32(120, 205, 117, 255), 2.0f * ui_scale);
+    draw->AddLine(ImVec2(xbox_center.x + 8.0f * ui_scale,
+                         xbox_center.y - 7.0f * ui_scale),
+                  ImVec2(xbox_center.x - 8.0f * ui_scale,
+                         xbox_center.y + 7.0f * ui_scale),
+                  IM_COL32(120, 205, 117, 255), 2.0f * ui_scale);
+    draw->AddText(nullptr, 25.0f * ui_scale,
+        ImVec2(logos_origin.x + 198.0f * ui_scale,
+               logos_origin.y + 7.0f * ui_scale),
+        IM_COL32(236, 245, 255, 255), "XBOX 360");
 
+    draw->AddText(nullptr, 24.0f * ui_scale,
+        ImVec2(layout.library_panel.x + 82.0f * ui_scale,
+               layout.library_panel.y + 15.0f * ui_scale),
+        IM_COL32(143, 227, 255, 255), "БИБЛИОТЕКА ИГР");
     set_cursor(layout.library_panel, 20.0f, 16.0f);
     const ImVec2 dpad_center(layout.library_panel.x + 38.0f,
                              layout.library_panel.y + 28.0f);
@@ -233,6 +267,7 @@ MenuAction draw_library_menu(gx_library_menu* menu,
 
     MenuAction action = MenuAction::None;
     ImGui::SetCursorScreenPos(min_point(layout.library_list));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ImGui::BeginChild("##genesis_rom_list",
         ImVec2(layout.library_list.width, layout.library_list.height), false);
     const size_t visible_count = gx_library_menu_visible_count(menu);
@@ -245,7 +280,7 @@ MenuAction draw_library_menu(gx_library_menu* menu,
         if (selected)
             ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.02f, 0.40f, 0.80f, 0.82f));
         const bool activated = ImGui::Selectable("##rom_row", selected,
-            ImGuiSelectableFlags_SelectOnNav, ImVec2(layout.library_list.width, 42.0f));
+            ImGuiSelectableFlags_SelectOnNav, ImVec2(layout.library_list.width, 43.0f));
         const ImVec2 row_min = ImGui::GetItemRectMin();
         const ImVec2 row_max = ImGui::GetItemRectMax();
         ImDrawList* row_draw = ImGui::GetWindowDrawList();
@@ -269,9 +304,10 @@ MenuAction draw_library_menu(gx_library_menu* menu,
                 ImVec2(row_min.x + 28.0f, row_min.y + 21.0f),
                 IM_COL32(255, 185, 35, 255));
         }
-        row_draw->PushClipRect(ImVec2(row_min.x + 36.0f, row_min.y + 2.0f),
+        row_draw->PushClipRect(ImVec2(row_min.x + 61.0f, row_min.y + 2.0f),
                                ImVec2(row_max.x - 54.0f, row_max.y - 2.0f), true);
-        row_draw->AddText(ImVec2(row_min.x + 38.0f, row_min.y + 12.0f),
+        row_draw->AddText(nullptr, 21.0f * ui_scale,
+            ImVec2(row_min.x + 63.0f * ui_scale, row_min.y + 10.0f * ui_scale),
             selected ? IM_COL32(255, 255, 255, 255) : IM_COL32(204, 216, 239, 235),
             game->title != nullptr ? game->title : "(untitled)");
         row_draw->PopClipRect();
@@ -293,6 +329,7 @@ MenuAction draw_library_menu(gx_library_menu* menu,
         ImGui::TextWrapped("Поместите ROM-файлы в game:/roms.");
     }
     ImGui::EndChild();
+    ImGui::PopStyleVar();
 
     set_cursor(layout.library_panel, 16.0f, layout.library_panel.height - 31.0f);
     ImGui::TextColored(CYAN, "ИГР: %u", static_cast<unsigned>(visible_count));
@@ -326,8 +363,10 @@ MenuAction draw_library_menu(gx_library_menu* menu,
 
     const gx_library_game* selected_game = gx_library_menu_selected_game(menu);
     draw_panel(draw, layout.selected_game_cover);
-    set_cursor(layout.selected_game_panel, 18.0f, 14.0f);
-    ImGui::TextColored(CYAN, "СЕЙЧАС ВЫБРАНО");
+    draw->AddText(nullptr, 24.0f * ui_scale,
+        ImVec2(layout.selected_game_panel.x + 18.0f * ui_scale,
+               layout.selected_game_panel.y + 14.0f * ui_scale),
+        IM_COL32(143, 227, 255, 255), "ВЫБРАНО");
     if (selected_game != nullptr && selected_cover != nullptr) {
         const ImVec2 cover_min(layout.selected_game_cover.x + 4.0f,
                                layout.selected_game_cover.y + 4.0f);
