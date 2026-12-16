@@ -1,12 +1,67 @@
 #include "library_menu.h"
 
-static bool gx_game_matches_filter(const gx_library_game *game,
-                                   gx_library_filter filter)
-{
-    if (game == NULL || filter == GX_LIBRARY_FILTER_ALL)
-        return game != NULL;
+#include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
 
-    switch (filter) {
+static int gx_compare_titles(const gx_library_game *a,
+                             const gx_library_game *b)
+{
+    const unsigned char *left = (const unsigned char *)
+        (a->title != NULL ? a->title : "");
+    const unsigned char *right = (const unsigned char *)
+        (b->title != NULL ? b->title : "");
+
+    while (*left != '\0' && *right != '\0') {
+        const int difference = tolower(*left) - tolower(*right);
+        if (difference != 0)
+            return difference;
+        ++left;
+        ++right;
+    }
+    if (*left != '\0')
+        return 1;
+    if (*right != '\0')
+        return -1;
+    return strcmp(a->title != NULL ? a->title : "",
+                  b->title != NULL ? b->title : "");
+}
+
+static int gx_compare_by_title(const void *left, const void *right)
+{
+    return gx_compare_titles((const gx_library_game *)left,
+                             (const gx_library_game *)right);
+}
+
+static int gx_compare_by_system(const void *left, const void *right)
+{
+    const gx_library_game *a = (const gx_library_game *)left;
+    const gx_library_game *b = (const gx_library_game *)right;
+    if (a->system != b->system)
+        return (int)a->system - (int)b->system;
+    return gx_compare_titles(a, b);
+}
+
+static void gx_sort_games(gx_library_menu *menu)
+{
+    if (menu == NULL || menu->games == NULL || menu->game_count < 2U)
+        return;
+    qsort(menu->games, menu->game_count, sizeof(gx_library_game),
+          menu->sort == GX_LIBRARY_SORT_SYSTEM
+              ? gx_compare_by_system : gx_compare_by_title);
+}
+
+static bool gx_game_matches_filter(const gx_library_menu *menu,
+                                   const gx_library_game *game)
+{
+    if (menu == NULL || game == NULL)
+        return false;
+    if (menu->favorites_only && !game->favorite)
+        return false;
+
+    switch (menu->filter) {
+    case GX_LIBRARY_FILTER_ALL:
+        return true;
     case GX_LIBRARY_FILTER_MEGA_DRIVE:
         return game->system == GX_LIBRARY_SYSTEM_MEGA_DRIVE;
     case GX_LIBRARY_FILTER_MASTER_SYSTEM:
@@ -15,15 +70,13 @@ static bool gx_game_matches_filter(const gx_library_game *game,
         return game->system == GX_LIBRARY_SYSTEM_GAME_GEAR;
     case GX_LIBRARY_FILTER_SG1000:
         return game->system == GX_LIBRARY_SYSTEM_SG1000;
-    case GX_LIBRARY_FILTER_ALL:
-        return true;
     default:
         return false;
     }
 }
 
 void gx_library_menu_init(gx_library_menu *menu,
-                          const gx_library_game *games,
+                          gx_library_game *games,
                           size_t game_count)
 {
     if (menu == NULL)
@@ -33,11 +86,13 @@ void gx_library_menu_init(gx_library_menu *menu,
     menu->game_count = 0U;
     menu->selected_visible_index = 0U;
     menu->filter = GX_LIBRARY_FILTER_ALL;
+    menu->sort = GX_LIBRARY_SORT_TITLE;
+    menu->favorites_only = false;
     gx_library_menu_set_games(menu, games, game_count);
 }
 
 void gx_library_menu_set_games(gx_library_menu *menu,
-                               const gx_library_game *games,
+                               gx_library_game *games,
                                size_t game_count)
 {
     if (menu == NULL)
@@ -46,6 +101,7 @@ void gx_library_menu_set_games(gx_library_menu *menu,
     menu->games = games;
     menu->game_count = games != NULL ? game_count : 0U;
     menu->selected_visible_index = 0U;
+    gx_sort_games(menu);
 }
 
 bool gx_library_menu_set_filter(gx_library_menu *menu,
@@ -67,6 +123,58 @@ gx_library_filter gx_library_menu_get_filter(const gx_library_menu *menu)
     return menu != NULL ? menu->filter : GX_LIBRARY_FILTER_ALL;
 }
 
+bool gx_library_menu_set_sort(gx_library_menu *menu, gx_library_sort sort)
+{
+    if (menu == NULL || sort < GX_LIBRARY_SORT_TITLE ||
+        sort >= GX_LIBRARY_SORT_COUNT)
+        return false;
+    if (menu->sort != sort) {
+        menu->sort = sort;
+        gx_sort_games(menu);
+        menu->selected_visible_index = 0U;
+    }
+    return true;
+}
+
+gx_library_sort gx_library_menu_get_sort(const gx_library_menu *menu)
+{
+    return menu != NULL ? menu->sort : GX_LIBRARY_SORT_TITLE;
+}
+
+bool gx_library_menu_set_favorites_only(gx_library_menu *menu, bool enabled)
+{
+    if (menu == NULL)
+        return false;
+    if (menu->favorites_only != enabled) {
+        menu->favorites_only = enabled;
+        menu->selected_visible_index = 0U;
+    }
+    return true;
+}
+
+bool gx_library_menu_favorites_only(const gx_library_menu *menu)
+{
+    return menu != NULL && menu->favorites_only;
+}
+
+bool gx_library_menu_toggle_selected_favorite(gx_library_menu *menu)
+{
+    gx_library_game *game;
+    size_t visible_count;
+    if (menu == NULL)
+        return false;
+    game = gx_library_menu_selected_game(menu);
+    if (game == NULL)
+        return false;
+    game->favorite = !game->favorite;
+    visible_count = gx_library_menu_visible_count(menu);
+    if (visible_count == 0U)
+        menu->selected_visible_index = 0U;
+    else if (menu->selected_visible_index >= visible_count)
+        menu->selected_visible_index = visible_count - 1U;
+    return true;
+}
+
 size_t gx_library_menu_visible_count(const gx_library_menu *menu)
 {
     size_t i;
@@ -76,13 +184,13 @@ size_t gx_library_menu_visible_count(const gx_library_menu *menu)
         return 0U;
 
     for (i = 0U; i < menu->game_count; ++i) {
-        if (gx_game_matches_filter(&menu->games[i], menu->filter))
+        if (gx_game_matches_filter(menu, &menu->games[i]))
             ++count;
     }
     return count;
 }
 
-const gx_library_game *gx_library_menu_get_visible_game(
+gx_library_game *gx_library_menu_get_visible_game(
     const gx_library_menu *menu, size_t visible_index)
 {
     size_t i;
@@ -92,7 +200,7 @@ const gx_library_game *gx_library_menu_get_visible_game(
         return NULL;
 
     for (i = 0U; i < menu->game_count; ++i) {
-        if (!gx_game_matches_filter(&menu->games[i], menu->filter))
+        if (!gx_game_matches_filter(menu, &menu->games[i]))
             continue;
         if (current == visible_index)
             return &menu->games[i];
@@ -101,7 +209,7 @@ const gx_library_game *gx_library_menu_get_visible_game(
     return NULL;
 }
 
-const gx_library_game *gx_library_menu_selected_game(
+gx_library_game *gx_library_menu_selected_game(
     const gx_library_menu *menu)
 {
     if (menu == NULL)
@@ -149,6 +257,15 @@ const char *gx_library_filter_label(gx_library_filter filter)
     case GX_LIBRARY_FILTER_GAME_GEAR: return "GG";
     case GX_LIBRARY_FILTER_SG1000: return "SG-1000";
     default: return "ВСЕ";
+    }
+}
+
+const char *gx_library_sort_label(gx_library_sort sort)
+{
+    switch (sort) {
+    case GX_LIBRARY_SORT_TITLE: return "НАЗВАНИЕ";
+    case GX_LIBRARY_SORT_SYSTEM: return "СИСТЕМА";
+    default: return "НАЗВАНИЕ";
     }
 }
 
