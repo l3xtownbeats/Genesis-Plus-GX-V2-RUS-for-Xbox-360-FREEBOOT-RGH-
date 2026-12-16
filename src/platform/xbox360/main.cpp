@@ -150,9 +150,9 @@ void load_library_favorites(gx_rom_library* library)
         char* equals = std::strchr(line, '=');
         if (equals == nullptr)
             continue;
-        *equals++ = '\\0';
-        line[std::strcspn(line, "\\r\\n")] = '\\0';
-        equals[std::strcspn(equals, "\\r\\n")] = '\\0';
+        *equals++ = '\0';
+        line[std::strcspn(line, "\r\n")] = '\0';
+        equals[std::strcspn(equals, "\r\n")] = '\0';
         if (std::strlen(line) != 8U || parse_config_int(equals, 0, 1, 0) != 1)
             continue;
 
@@ -178,7 +178,7 @@ bool save_library_favorites(const gx_rom_library& library)
         if (!game.favorite || game.crc32 == nullptr ||
             std::strlen(game.crc32) != 8U)
             continue;
-        ok = std::fprintf(file, "%s=1\\n", game.crc32) > 0;
+        ok = std::fprintf(file, "%s=1\n", game.crc32) > 0;
     }
 
     ok = ok && std::fflush(file) == 0;
