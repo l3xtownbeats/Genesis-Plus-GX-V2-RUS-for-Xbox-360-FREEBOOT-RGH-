@@ -13,12 +13,15 @@ struct MenuSettings {
     int overscan_percent = 0; // 0..8
     int audio_volume = 100; // 0..100
     bool audio_mute = false;
+    int library_sort = 0; // 0: title, 1: system
+    bool favorites_only = false;
 };
 
 enum class MenuAction {
     None,
     LaunchRequested,
-    RescanRequested
+    RescanRequested,
+    FavoritesChanged
 };
 
 MenuAction draw_library_menu(gx_library_menu* menu,
