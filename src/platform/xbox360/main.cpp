@@ -32,6 +32,8 @@ constexpr uint32_t kClearArgb = 0xFF050B1E;
 constexpr uint32_t kFilterCount = GX_LIBRARY_FILTER_COUNT;
 constexpr char kConfigPath[] = "game:/config/genesis_pro.cfg";
 constexpr char kConfigTempPath[] = "game:/config/genesis_pro.cfg.tmp";
+constexpr char kFavoritesPath[] = "game:/config/genesis_pro_favorites.cfg";
+constexpr char kFavoritesTempPath[] = "game:/config/genesis_pro_favorites.cfg.tmp";
 
 constexpr unsigned kBindableRetroButtons[] = {
     RETRO_DEVICE_ID_JOYPAD_B, RETRO_DEVICE_ID_JOYPAD_Y,
@@ -105,6 +107,12 @@ void load_frontend_config(gx_imgui::MenuSettings* settings, int* save_slot)
             settings->audio_volume = parse_config_int(equals, 0, 100, settings->audio_volume);
         else if (std::strcmp(line, "audio_mute") == 0)
             settings->audio_mute = parse_config_int(equals, 0, 1, settings->audio_mute ? 1 : 0) != 0;
+        else if (std::strcmp(line, "library_sort") == 0)
+            settings->library_sort = parse_config_int(equals, 0,
+                static_cast<int>(GX_LIBRARY_SORT_COUNT) - 1, settings->library_sort);
+        else if (std::strcmp(line, "favorites_only") == 0)
+            settings->favorites_only = parse_config_int(equals, 0, 1,
+                settings->favorites_only ? 1 : 0) != 0;
         else if (std::strcmp(line, "save_slot") == 0)
             *save_slot = parse_config_int(equals, 0, 9, *save_slot);
         else if (std::strncmp(line, "core.", 5U) == 0)
@@ -125,6 +133,69 @@ void load_frontend_config(gx_imgui::MenuSettings* settings, int* save_slot)
     std::fclose(file);
 }
 
+void load_library_favorites(gx_rom_library* library)
+{
+    if (library == nullptr)
+        return;
+
+    for (size_t i = 0U; i < library->game_count; ++i)
+        library->games[i].favorite = false;
+
+    FILE* file = std::fopen(kFavoritesPath, "rb");
+    if (file == nullptr)
+        return;
+
+    char line[64];
+    while (std::fgets(line, sizeof(line), file) != nullptr) {
+        char* equals = std::strchr(line, '=');
+        if (equals == nullptr)
+            continue;
+        *equals++ = '\\0';
+        line[std::strcspn(line, "\\r\\n")] = '\\0';
+        equals[std::strcspn(equals, "\\r\\n")] = '\\0';
+        if (std::strlen(line) != 8U || parse_config_int(equals, 0, 1, 0) != 1)
+            continue;
+
+        for (size_t i = 0U; i < library->game_count; ++i) {
+            const char* crc32 = library->games[i].crc32;
+            if (crc32 != nullptr && std::strcmp(crc32, line) == 0)
+                library->games[i].favorite = true;
+        }
+    }
+    std::fclose(file);
+}
+
+bool save_library_favorites(const gx_rom_library& library)
+{
+    (void)mkdir("game:/config", 0777);
+    FILE* file = std::fopen(kFavoritesTempPath, "wb");
+    if (file == nullptr)
+        return false;
+
+    bool ok = true;
+    for (size_t i = 0U; ok && i < library.game_count; ++i) {
+        const gx_library_game& game = library.games[i];
+        if (!game.favorite || game.crc32 == nullptr ||
+            std::strlen(game.crc32) != 8U)
+            continue;
+        ok = std::fprintf(file, "%s=1\\n", game.crc32) > 0;
+    }
+
+    ok = ok && std::fflush(file) == 0;
+    ok = std::fclose(file) == 0 && ok;
+    if (!ok) {
+        std::remove(kFavoritesTempPath);
+        return false;
+    }
+    if (std::rename(kFavoritesTempPath, kFavoritesPath) == 0)
+        return true;
+    if (std::remove(kFavoritesPath) == 0 &&
+        std::rename(kFavoritesTempPath, kFavoritesPath) == 0)
+        return true;
+    std::remove(kFavoritesTempPath);
+    return false;
+}
+
 bool save_frontend_config(const gx_imgui::MenuSettings& settings, int save_slot)
 {
     (void)mkdir("game:/config", 0777);
@@ -139,6 +210,8 @@ bool save_frontend_config(const gx_imgui::MenuSettings& settings, int save_slot)
     ok = ok && std::fprintf(file, "overscan_percent=%d\n", settings.overscan_percent) > 0;
     ok = ok && std::fprintf(file, "audio_volume=%d\n", settings.audio_volume) > 0;
     ok = ok && std::fprintf(file, "audio_mute=%d\n", settings.audio_mute ? 1 : 0) > 0;
+    ok = ok && std::fprintf(file, "library_sort=%d\n", settings.library_sort) > 0;
+    ok = ok && std::fprintf(file, "favorites_only=%d\n", settings.favorites_only ? 1 : 0) > 0;
     ok = ok && std::fprintf(file, "save_slot=%d\n", save_slot) > 0;
 
     for (size_t i = 0U; ok && i < gx_gpgx_core_option_count(); ++i) {
@@ -305,6 +378,8 @@ int main()
     char scan_error[160] = {};
     bool scan_ok = gx_rom_library_scan(&library, "game:/roms",
                                        scan_error, sizeof(scan_error));
+    if (scan_ok)
+        load_library_favorites(&library);
     xsdk_log_write("GENESIS PRO: ROM scan %s, %u entries",
                    scan_ok ? "complete" : "failed",
                    static_cast<unsigned>(library.game_count));
@@ -318,6 +393,9 @@ int main()
     const bool core_ready = gx_gpgx_initialize();
     int save_slot = 0;
     load_frontend_config(&settings, &save_slot);
+    (void)gx_library_menu_set_sort(&menu,
+        static_cast<gx_library_sort>(settings.library_sort));
+    (void)gx_library_menu_set_favorites_only(&menu, settings.favorites_only);
     gx_gpgx_set_audio_mix(static_cast<unsigned>(settings.audio_volume),
                           settings.audio_mute);
 
@@ -564,10 +642,18 @@ int main()
                 selected_cover.ready ? &selected_cover.texture : nullptr,
                 &settings, status_text);
 
+            if (action == gx_imgui::MenuAction::FavoritesChanged) {
+                if (!save_library_favorites(library))
+                    xsdk_log_write("GENESIS PRO: favorite list save failed");
+            }
+
             if (action == gx_imgui::MenuAction::RescanRequested) {
+                (void)save_library_favorites(library);
                 gx_rom_library_destroy(&library);
                 scan_ok = gx_rom_library_scan(&library, "game:/roms",
                                               scan_error, sizeof(scan_error));
+                if (scan_ok)
+                    load_library_favorites(&library);
                 gx_library_menu_set_games(&menu, library.games,
                                           library.game_count);
                 gx_xbox360_background_free(&selected_cover);
@@ -725,6 +811,8 @@ int main()
             settings.overscan_percent != settings_before.overscan_percent ||
             settings.audio_volume != settings_before.audio_volume ||
             settings.audio_mute != settings_before.audio_mute ||
+            settings.library_sort != settings_before.library_sort ||
+            settings.favorites_only != settings_before.favorites_only ||
             save_slot != save_slot_before ||
             gx_gpgx_core_options_revision() != core_revision_before ||
             capture_dirty;
@@ -752,6 +840,8 @@ int main()
         xsdk_present_end();
     }
 
+    if (!save_library_favorites(library))
+        xsdk_log_write("GENESIS PRO: final favorite list save failed");
     gx_gpgx_shutdown();
     xsdk_present_close();
     gx_rom_library_destroy(&library);
