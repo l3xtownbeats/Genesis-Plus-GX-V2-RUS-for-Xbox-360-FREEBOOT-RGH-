@@ -25,6 +25,12 @@ typedef enum gx_library_filter {
     GX_LIBRARY_FILTER_COUNT
 } gx_library_filter;
 
+typedef enum gx_library_sort {
+    GX_LIBRARY_SORT_TITLE = 0,
+    GX_LIBRARY_SORT_SYSTEM,
+    GX_LIBRARY_SORT_COUNT
+} gx_library_sort;
+
 typedef enum gx_library_launch_state {
     GX_LIBRARY_LAUNCH_NOT_CHECKED = 0,
     GX_LIBRARY_LAUNCH_READY,
@@ -53,10 +59,12 @@ typedef struct gx_library_game {
 } gx_library_game;
 
 typedef struct gx_library_menu {
-    const gx_library_game *games;
+    gx_library_game *games;
     size_t game_count;
     size_t selected_visible_index;
     gx_library_filter filter;
+    gx_library_sort sort;
+    bool favorites_only;
 } gx_library_menu;
 
 typedef struct gx_menu_rect {
@@ -87,22 +95,28 @@ typedef struct gx_main_menu_layout {
 } gx_main_menu_layout;
 
 void gx_library_menu_init(gx_library_menu *menu,
-                          const gx_library_game *games,
+                          gx_library_game *games,
                           size_t game_count);
 void gx_library_menu_set_games(gx_library_menu *menu,
-                               const gx_library_game *games,
+                               gx_library_game *games,
                                size_t game_count);
 bool gx_library_menu_set_filter(gx_library_menu *menu,
                                 gx_library_filter filter);
 gx_library_filter gx_library_menu_get_filter(const gx_library_menu *menu);
+bool gx_library_menu_set_sort(gx_library_menu *menu, gx_library_sort sort);
+gx_library_sort gx_library_menu_get_sort(const gx_library_menu *menu);
+bool gx_library_menu_set_favorites_only(gx_library_menu *menu, bool enabled);
+bool gx_library_menu_favorites_only(const gx_library_menu *menu);
+bool gx_library_menu_toggle_selected_favorite(gx_library_menu *menu);
 size_t gx_library_menu_visible_count(const gx_library_menu *menu);
-const gx_library_game *gx_library_menu_get_visible_game(
+gx_library_game *gx_library_menu_get_visible_game(
     const gx_library_menu *menu, size_t visible_index);
-const gx_library_game *gx_library_menu_selected_game(
+gx_library_game *gx_library_menu_selected_game(
     const gx_library_menu *menu);
 bool gx_library_menu_move_selection(gx_library_menu *menu, int direction);
 
 const char *gx_library_filter_label(gx_library_filter filter);
+const char *gx_library_sort_label(gx_library_sort sort);
 const char *gx_library_system_label(gx_library_system system);
 const char *gx_library_metadata_or_unknown(const char *value);
 const char *gx_library_launch_status_label(gx_library_launch_state state);
