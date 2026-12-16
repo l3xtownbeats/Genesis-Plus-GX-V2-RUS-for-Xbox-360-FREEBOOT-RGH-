@@ -254,21 +254,25 @@ int main()
     const unsigned core_api = gx_genesis_plus_gx_linked_api_version();
     xsdk_log_write("GENESIS PRO: static Genesis Plus GX archive linked; libretro API %u",
                    core_api);
+
     const NTSTATUS splash = xsdk_splash_show(kSplashMs);
     if (!NT_SUCCESS(splash))
-        xsdk_log_write("GENESIS PRO: splash failed 0x%08X", static_cast<unsigned>(splash));
+        xsdk_log_write("GENESIS PRO: splash failed 0x%08X",
+                       static_cast<unsigned>(splash));
 
     NTSTATUS status = xsdk_gpu_open();
     if (!NT_SUCCESS(status)) {
-        xsdk_log_write("GENESIS PRO: xsdk_gpu_open failed 0x%08X", static_cast<unsigned>(status));
+        xsdk_log_write("GENESIS PRO: xsdk_gpu_open failed 0x%08X",
+                       static_cast<unsigned>(status));
         return 1;
     }
 
-    uint32_t width = 0;
-    uint32_t height = 0;
+    uint32_t width = 0U;
+    uint32_t height = 0U;
     status = xsdk_present_open(XSDK_DISPLAY_720P, 3, 1, &width, &height);
     if (!NT_SUCCESS(status)) {
-        xsdk_log_write("GENESIS PRO: xsdk_present_open failed 0x%08X", static_cast<unsigned>(status));
+        xsdk_log_write("GENESIS PRO: xsdk_present_open failed 0x%08X",
+                       static_cast<unsigned>(status));
         xsdk_gpu_close();
         return 1;
     }
@@ -292,26 +296,31 @@ int main()
     gx_xbox360_background background{};
     gx_xbox360_background selected_cover{};
     char loaded_cover_path[1024] = {};
-    if (!gx_xbox360_background_load(&background, "assets/background/menu_background.dds"))
+    if (!gx_xbox360_background_load(&background,
+                                    "assets/background/menu_background.dds")) {
         xsdk_log_write("GENESIS PRO: DDS background unavailable; UI fallback background will be used");
+    }
 
     gx_rom_library library{};
     char scan_error[160] = {};
     bool scan_ok = gx_rom_library_scan(&library, "game:/roms",
-                                              scan_error, sizeof(scan_error));
+                                       scan_error, sizeof(scan_error));
     xsdk_log_write("GENESIS PRO: ROM scan %s, %u entries",
-        scan_ok ? "complete" : "failed", static_cast<unsigned>(library.game_count));
+                   scan_ok ? "complete" : "failed",
+                   static_cast<unsigned>(library.game_count));
     if (!scan_ok)
         xsdk_log_write("GENESIS PRO: ROM scan detail: %s", scan_error);
 
     gx_library_menu menu{};
     gx_library_menu_init(&menu, library.games, library.game_count);
+
     gx_imgui::MenuSettings settings{};
     const bool core_ready = gx_gpgx_initialize();
     int save_slot = 0;
     load_frontend_config(&settings, &save_slot);
     gx_gpgx_set_audio_mix(static_cast<unsigned>(settings.audio_volume),
                           settings.audio_mute);
+
     char status_text[192] = {};
     std::snprintf(status_text, sizeof(status_text), "%s",
         !scan_ok
@@ -319,7 +328,7 @@ int main()
             : (core_ready ? "ЯДРО ГОТОВО. ВЫБЕРИТЕ ИГРУ."
                           : "ОШИБКА ИНИЦИАЛИЗАЦИИ GENESIS PLUS GX"));
 
-    uint16_t previous_buttons = 0;
+    uint16_t previous_buttons = 0U;
     uint16_t previous_buttons_p2 = 0U;
     bool previous_overlay_combo = false;
     bool overlay_open = false;
@@ -335,6 +344,7 @@ int main()
         const gx_imgui::MenuSettings settings_before = settings;
         const int save_slot_before = save_slot;
         const uint32_t core_revision_before = gx_gpgx_core_options_revision();
+
         INPUT_STATE input{};
         INPUT_STATE input2{};
         const bool input_ok = XamInputGetState(0, 0, &input) == ERROR_SUCCESS;
@@ -342,6 +352,7 @@ int main()
         const uint16_t buttons = input_ok ? input.gamepad.buttons : 0U;
         const uint16_t buttons2 = input2_ok ? input2.gamepad.buttons : 0U;
         const bool game_active = gx_gpgx_is_active();
+
         gx_gpgx_set_input_port(0U, buttons,
             input_ok ? input.gamepad.left_trigger : 0U,
             input_ok ? input.gamepad.right_trigger : 0U);
@@ -354,12 +365,15 @@ int main()
             const uint16_t newly_pressed = capture_player == 0U
                 ? static_cast<uint16_t>(buttons & ~previous_buttons)
                 : static_cast<uint16_t>(buttons2 & ~previous_buttons_p2);
-            const bool controller_available = capture_player == 0U ? input_ok : input2_ok;
+            const bool controller_available =
+                capture_player == 0U ? input_ok : input2_ok;
+
             if (controller_available) {
                 for (uint16_t physical : kPhysicalButtonMasks) {
                     if ((newly_pressed & physical) == 0U)
                         continue;
-                    if (gx_gpgx_set_button_mapping(capture_player, capture_button, physical)) {
+                    if (gx_gpgx_set_button_mapping(capture_player,
+                                                   capture_button, physical)) {
                         capture_binding = false;
                         capture_dirty = true;
                         std::snprintf(status_text, sizeof(status_text),
@@ -376,19 +390,25 @@ int main()
 
             const bool lb = (buttons & INPUT_GAMEPAD_LEFT_SHOULDER) != 0U;
             const bool rb = (buttons & INPUT_GAMEPAD_RIGHT_SHOULDER) != 0U;
-            const bool was_lb = (previous_buttons & INPUT_GAMEPAD_LEFT_SHOULDER) != 0U;
-            const bool was_rb = (previous_buttons & INPUT_GAMEPAD_RIGHT_SHOULDER) != 0U;
+            const bool was_lb =
+                (previous_buttons & INPUT_GAMEPAD_LEFT_SHOULDER) != 0U;
+            const bool was_rb =
+                (previous_buttons & INPUT_GAMEPAD_RIGHT_SHOULDER) != 0U;
 
             if (lb && !was_lb) {
-                const int next = (static_cast<int>(gx_library_menu_get_filter(&menu)) +
-                                  static_cast<int>(kFilterCount) - 1) %
-                                  static_cast<int>(kFilterCount);
-                gx_library_menu_set_filter(&menu, static_cast<gx_library_filter>(next));
+                const int next =
+                    (static_cast<int>(gx_library_menu_get_filter(&menu)) +
+                     static_cast<int>(kFilterCount) - 1) %
+                    static_cast<int>(kFilterCount);
+                gx_library_menu_set_filter(&menu,
+                    static_cast<gx_library_filter>(next));
             }
             if (rb && !was_rb) {
-                const int next = (static_cast<int>(gx_library_menu_get_filter(&menu)) + 1) %
-                                  static_cast<int>(kFilterCount);
-                gx_library_menu_set_filter(&menu, static_cast<gx_library_filter>(next));
+                const int next =
+                    (static_cast<int>(gx_library_menu_get_filter(&menu)) + 1) %
+                    static_cast<int>(kFilterCount);
+                gx_library_menu_set_filter(&menu,
+                    static_cast<gx_library_filter>(next));
             }
 
             const bool overlay_combo =
@@ -403,17 +423,199 @@ int main()
                 (previous_buttons & INPUT_GAMEPAD_B) == 0U;
             if (b_pressed) {
                 if (game_active && overlay_open) {
+                    overlay_open = false;
+                } else if (!game_active &&
+                           gx_library_menu_get_filter(&menu) != GX_LIBRARY_FILTER_ALL) {
+                    gx_library_menu_set_filter(&menu, GX_LIBRARY_FILTER_ALL);
+                }
+            }
+
+            const bool start_pressed =
+                (buttons & INPUT_GAMEPAD_START) != 0U &&
+                (previous_buttons & INPUT_GAMEPAD_START) == 0U;
+            if (game_active && !overlay_open && start_pressed) {
+                if (gx_gpgx_save_state(static_cast<unsigned>(save_slot)))
+                    xsdk_log_write("GENESIS PRO: quick save slot %d complete",
+                                   save_slot + 1);
+                else
+                    xsdk_log_write("GENESIS PRO: quick save slot %d failed",
+                                   save_slot + 1);
+            }
+        } else if (!input_ok) {
+            previous_overlay_combo = false;
+        }
+
+        previous_buttons = buttons;
+        previous_buttons_p2 = buttons2;
+
+        gx_gpgx_set_audio_mix(static_cast<unsigned>(settings.audio_volume),
+                              settings.audio_mute);
+        if (game_active && !overlay_open)
+            gx_gpgx_run_frame();
+
+        ImGui_ImplXsdk_NewFrame(width, height);
+        ImGui::NewFrame();
+
+        if (game_active) {
+            const ImVec2 display = ImGui::GetIO().DisplaySize;
+            ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+            ImGui::SetNextWindowSize(display, ImGuiCond_Always);
+            const ImGuiWindowFlags game_flags =
+                ImGuiWindowFlags_NoDecoration |
+                ImGuiWindowFlags_NoMove |
+                ImGuiWindowFlags_NoSavedSettings |
+                ImGuiWindowFlags_NoBringToFrontOnFocus |
+                ImGuiWindowFlags_NoBackground;
+            ImGui::Begin("##genesis_game_view", nullptr, game_flags);
+
+            ImDrawList* game_draw = ImGui::GetWindowDrawList();
+            const XsdkTexture* game_texture = gx_gpgx_video_texture();
+            const uint32_t game_width = gx_gpgx_video_width();
+            const uint32_t game_height = gx_gpgx_video_height();
+
+            if (game_texture != nullptr && game_width > 0U && game_height > 0U) {
+                const float safe_x =
+                    display.x * static_cast<float>(settings.overscan_percent) / 100.0f;
+                const float safe_y =
+                    display.y * static_cast<float>(settings.overscan_percent) / 100.0f;
+                const float available_width = display.x - 2.0f * safe_x;
+                const float available_height = display.y - 2.0f * safe_y;
+                const float core_aspect = gx_gpgx_video_aspect() > 0.1f
+                    ? gx_gpgx_video_aspect()
+                    : static_cast<float>(game_width) /
+                      static_cast<float>(game_height);
+                const float requested_aspect = settings.aspect == 1
+                    ? (16.0f / 9.0f) : (4.0f / 3.0f);
+
+                float draw_width = available_width;
+                float draw_height = available_height;
+
+                if (settings.scaling == 3) {
+                    /* Stretch fills the overscan-safe viewport. */
+                } else if (settings.scaling == 1) {
+                    float integer_scale = std::floor(std::min(
+                        available_width / static_cast<float>(game_width),
+                        available_height / static_cast<float>(game_height)));
+                    if (integer_scale < 1.0f) {
+                        integer_scale = std::min(
+                            available_width / static_cast<float>(game_width),
+                            available_height / static_cast<float>(game_height));
+                    }
+                    draw_width = static_cast<float>(game_width) * integer_scale;
+                    draw_height = static_cast<float>(game_height) * integer_scale;
+                } else {
+                    const float aspect = settings.scaling == 2
+                        ? core_aspect : requested_aspect;
+                    draw_height = available_height;
+                    draw_width = draw_height * aspect;
+                    if (draw_width > available_width) {
+                        draw_width = available_width;
+                        draw_height = draw_width / aspect;
+                    }
+                }
+
+                const ImVec2 top_left(
+                    safe_x + (available_width - draw_width) * 0.5f,
+                    safe_y + (available_height - draw_height) * 0.5f);
+                const ImVec2 bottom_right(top_left.x + draw_width,
+                                          top_left.y + draw_height);
+
+                game_draw->AddRectFilled(ImVec2(0.0f, 0.0f), display,
+                                         IM_COL32(0, 0, 0, 255));
+                game_draw->AddCallback(
+                    settings.video_filter == 0
+                        ? ImGui_ImplXsdk_SetSamplerNearestCallback
+                        : ImGui_ImplXsdk_SetSamplerLinearCallback, nullptr);
+                game_draw->AddImage((ImTextureID)(intptr_t)game_texture,
+                                    top_left, bottom_right);
+                game_draw->AddCallback(ImGui_ImplXsdk_SetSamplerLinearCallback,
+                                        nullptr);
+            } else {
+                ImGui::SetCursorPos(ImVec2(40.0f, 40.0f));
+                ImGui::TextColored(ImVec4(0.4f, 0.8f, 1.0f, 1.0f),
+                                   "ОЖИДАНИЕ ВИДЕОКАДРА GENESIS PLUS GX...");
+            }
+            ImGui::End();
+        } else {
+            const gx_library_game* game_for_cover =
+                gx_library_menu_selected_game(&menu);
+            const char* next_cover_path = game_for_cover != nullptr
+                ? game_for_cover->cover_path : nullptr;
+
+            if (next_cover_path != nullptr && next_cover_path[0] != '\0') {
+                if (std::strcmp(loaded_cover_path, next_cover_path) != 0) {
+                    gx_xbox360_background_free(&selected_cover);
+                    std::snprintf(loaded_cover_path, sizeof(loaded_cover_path),
+                                  "%s", next_cover_path);
+                    if (!gx_xbox360_background_load(&selected_cover,
+                                                     loaded_cover_path)) {
+                        xsdk_log_write("GENESIS PRO: cover unavailable: %s",
+                                       loaded_cover_path);
+                    }
+                }
+            } else if (loaded_cover_path[0] != '\0') {
+                gx_xbox360_background_free(&selected_cover);
+                loaded_cover_path[0] = '\0';
+            }
+
+            const gx_imgui::MenuAction action = gx_imgui::draw_library_menu(
+                &menu,
+                background.ready ? &background.texture : nullptr,
+                selected_cover.ready ? &selected_cover.texture : nullptr,
+                &settings, status_text);
+
+            if (action == gx_imgui::MenuAction::RescanRequested) {
+                gx_rom_library_destroy(&library);
+                scan_ok = gx_rom_library_scan(&library, "game:/roms",
+                                              scan_error, sizeof(scan_error));
+                gx_library_menu_set_games(&menu, library.games,
+                                          library.game_count);
+                gx_xbox360_background_free(&selected_cover);
+                loaded_cover_path[0] = '\0';
+                std::snprintf(status_text, sizeof(status_text), "%s",
+                    scan_ok ? "СКАНИРОВАНИЕ ЗАВЕРШЕНО"
+                            : "ОШИБКА СКАНИРОВАНИЯ ROM");
+                xsdk_log_write("GENESIS PRO: rescan %s, %u entries",
+                    scan_ok ? "complete" : "failed",
+                    static_cast<unsigned>(library.game_count));
+            }
+
+            if (action == gx_imgui::MenuAction::LaunchRequested) {
+                const gx_library_game* game =
+                    gx_library_menu_selected_game(&menu);
+                if (game != nullptr && core_ready) {
+                    const bool loaded =
+                        gx_gpgx_load_game(game->rom_path, game->crc32);
+                    std::snprintf(status_text, sizeof(status_text), "%s",
+                        loaded ? "ИГРА ЗАПУЩЕНА"
+                               : "НЕ УДАЛОСЬ ЗАПУСТИТЬ ROM");
+                    if (loaded)
+                        xsdk_log_write("GENESIS PRO: ROM launched: %s",
+                                       game->rom_path);
+                } else {
+                    std::snprintf(status_text, sizeof(status_text), "%s",
+                                  "ЯДРО НЕ ИНИЦИАЛИЗИРОВАНО");
+                }
+            }
+        }
+
+        /* L3+R3 overlay is intentionally outside the library/game view branch. */
+        if (game_active && overlay_open) {
             ImGui::SetNextWindowPos(ImVec2(
                 (ImGui::GetIO().DisplaySize.x - 820.0f) * 0.5f,
-                (ImGui::GetIO().DisplaySize.y - 540.0f) * 0.5f), ImGuiCond_Always);
-            ImGui::SetNextWindowSize(ImVec2(820.0f, 540.0f), ImGuiCond_Always);
+                (ImGui::GetIO().DisplaySize.y - 540.0f) * 0.5f),
+                ImGuiCond_Always);
+            ImGui::SetNextWindowSize(ImVec2(820.0f, 540.0f),
+                                     ImGuiCond_Always);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 14.0f);
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18.0f, 16.0f));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,
+                                ImVec2(18.0f, 16.0f));
             ImGui::Begin("GENESIS PRO — ИГРОВОЕ МЕНЮ", &overlay_open,
                          ImGuiWindowFlags_NoCollapse);
             ImGui::TextColored(ImVec4(0.20f, 0.82f, 1.0f, 1.0f),
                                "GENESIS PLUS GX  /  ИГРОВОЕ МЕНЮ");
             ImGui::Separator();
+
             if (ImGui::BeginTabBar("##genesis_overlay_tabs")) {
                 if (ImGui::BeginTabItem("ИГРА")) {
                     static const char* const slot_names[] = {
@@ -426,65 +628,88 @@ int main()
                     ImGui::SameLine();
                     if (ImGui::Button("СБРОСИТЬ ИГРУ", ImVec2(185.0f, 42.0f)))
                         gx_gpgx_reset();
-                    if (ImGui::Button("СОХРАНИТЬ СОСТОЯНИЕ", ImVec2(250.0f, 42.0f))) {
-                        const bool ok = gx_gpgx_save_state(static_cast<unsigned>(save_slot));
+
+                    if (ImGui::Button("СОХРАНИТЬ СОСТОЯНИЕ",
+                                      ImVec2(250.0f, 42.0f))) {
+                        const bool ok =
+                            gx_gpgx_save_state(static_cast<unsigned>(save_slot));
                         xsdk_log_write("GENESIS PRO: save state slot %d %s",
                                        save_slot + 1, ok ? "saved" : "failed");
                     }
                     ImGui::SameLine();
-                    if (ImGui::Button("ЗАГРУЗИТЬ СОСТОЯНИЕ", ImVec2(250.0f, 42.0f))) {
-                        const bool ok = gx_gpgx_load_state(static_cast<unsigned>(save_slot));
+                    if (ImGui::Button("ЗАГРУЗИТЬ СОСТОЯНИЕ",
+                                      ImVec2(250.0f, 42.0f))) {
+                        const bool ok =
+                            gx_gpgx_load_state(static_cast<unsigned>(save_slot));
                         xsdk_log_write("GENESIS PRO: load state slot %d %s",
                                        save_slot + 1, ok ? "loaded" : "failed");
                     }
-                    if (ImGui::Button("СОХРАНИТЬ SRAM", ImVec2(250.0f, 42.0f))) {
+
+                    if (ImGui::Button("СОХРАНИТЬ SRAM",
+                                      ImVec2(250.0f, 42.0f))) {
                         const bool ok = gx_gpgx_save_sram();
-                        xsdk_log_write("GENESIS PRO: SRAM %s", ok ? "saved" : "not saved");
+                        xsdk_log_write("GENESIS PRO: SRAM %s",
+                                       ok ? "saved" : "not saved");
                     }
                     ImGui::SameLine();
-                    if (ImGui::Button("В БИБЛИОТЕКУ", ImVec2(250.0f, 42.0f))) {
+                    if (ImGui::Button("В БИБЛИОТЕКУ",
+                                      ImVec2(250.0f, 42.0f))) {
                         gx_gpgx_unload_game();
                         overlay_open = false;
                     }
                     ImGui::EndTabItem();
                 }
+
                 if (ImGui::BeginTabItem("ВИДЕО")) {
                     draw_overlay_video(&settings);
                     ImGui::EndTabItem();
                 }
+
                 if (ImGui::BeginTabItem("ЗВУК")) {
-                    ImGui::SliderInt("ГРОМКОСТЬ ИГРЫ", &settings.audio_volume, 0, 100, "%d%%");
+                    ImGui::SliderInt("ГРОМКОСТЬ ИГРЫ",
+                                     &settings.audio_volume, 0, 100, "%d%%");
                     ImGui::Checkbox("MUTE", &settings.audio_mute);
                     ImGui::Separator();
-                    ImGui::TextDisabled("ФОНОВАЯ МУЗЫКА МЕНЮ: ИСТОЧНИК НЕ ПОДКЛЮЧЁН.");
-                    ImGui::TextDisabled("UI-ЗВУКИ: БАНК ЗВУКОВ НЕ ПОДКЛЮЧЁН.");
+                    ImGui::TextDisabled(
+                        "ФОНОВАЯ МУЗЫКА МЕНЮ: ИСТОЧНИК НЕ ПОДКЛЮЧЁН.");
+                    ImGui::TextDisabled(
+                        "UI-ЗВУКИ: БАНК ЗВУКОВ НЕ ПОДКЛЮЧЁН.");
                     ImGui::EndTabItem();
                 }
+
                 if (ImGui::BeginTabItem("УПРАВЛЕНИЕ")) {
                     draw_controls_tab(&bind_player, &bind_target,
                                       &capture_binding, &capture_player,
                                       &capture_button, &capture_dirty);
                     ImGui::EndTabItem();
                 }
+
                 if (ImGui::BeginTabItem("CORE OPTIONS")) {
                     draw_core_options_tab();
                     ImGui::EndTabItem();
                 }
+
                 if (ImGui::BeginTabItem("СИСТЕМА")) {
-                    ImGui::Text("СОСТОЯНИЕ CORE: %s", gx_gpgx_is_active() ? "ACTIVE" : "INACTIVE");
+                    ImGui::Text("СОСТОЯНИЕ CORE: %s",
+                                gx_gpgx_is_active() ? "ACTIVE" : "INACTIVE");
                     ImGui::Text("ROM В БИБЛИОТЕКЕ: %u",
                                 static_cast<unsigned>(library.game_count));
                     ImGui::Text("CORE OPTIONS: %u",
                                 static_cast<unsigned>(gx_gpgx_core_option_count()));
                     ImGui::Text("SAVE SLOT: %d / 10", save_slot + 1);
-                    ImGui::TextDisabled("XENOS: NEAREST / LINEAR SAMPLER ACTIVE.");
-                    ImGui::TextDisabled("CRT / SCANLINES: RUNTIME PASS НЕ ПОДКЛЮЧЁН.");
-                    if (ImGui::Button("СОХРАНИТЬ КОНФИГУРАЦИЮ", ImVec2(280.0f, 40.0f)))
+                    ImGui::TextDisabled(
+                        "XENOS: NEAREST / LINEAR SAMPLER ACTIVE.");
+                    ImGui::TextDisabled(
+                        "CRT / SCANLINES: RUNTIME PASS НЕ ПОДКЛЮЧЁН.");
+                    if (ImGui::Button("СОХРАНИТЬ КОНФИГУРАЦИЮ",
+                                      ImVec2(280.0f, 40.0f))) {
                         capture_dirty = true;
+                    }
                     ImGui::EndTabItem();
                 }
                 ImGui::EndTabBar();
             }
+
             ImGui::Separator();
             ImGui::TextDisabled("L3 + R3 — закрыть меню  |  B — назад");
             ImGui::End();
@@ -503,6 +728,7 @@ int main()
             save_slot != save_slot_before ||
             gx_gpgx_core_options_revision() != core_revision_before ||
             capture_dirty;
+
         if (settings_changed) {
             if (!save_frontend_config(settings, save_slot))
                 xsdk_log_write("GENESIS PRO: configuration save failed");
@@ -510,13 +736,16 @@ int main()
         }
 
         ImGui::Render();
-        uint32_t address = 0;
+
+        uint32_t address = 0U;
         status = xsdk_present_begin(&address, kFrameTimeoutMs);
         if (!NT_SUCCESS(status)) {
-            xsdk_log_write("GENESIS PRO: present_begin failed 0x%08X", static_cast<unsigned>(status));
+            xsdk_log_write("GENESIS PRO: present_begin failed 0x%08X",
+                           static_cast<unsigned>(status));
             running = false;
             continue;
         }
+
         xsdk_gpu_set_target(width, height);
         ImGui_ImplXsdk_RenderDrawData(ImGui::GetDrawData());
         xsdk_gpu_resolve(address, width, height, kClearArgb);
@@ -530,9 +759,11 @@ int main()
     gx_xbox360_background_free(&background);
     ImGui_ImplXsdk_Shutdown();
     ImGui::DestroyContext();
+
     status = xsdk_gpu_close();
     if (!NT_SUCCESS(status))
-        xsdk_log_write("GENESIS PRO: xsdk_gpu_close failed 0x%08X", static_cast<unsigned>(status));
+        xsdk_log_write("GENESIS PRO: xsdk_gpu_close failed 0x%08X",
+                       static_cast<unsigned>(status));
     xsdk_log_write("GENESIS PRO: shutdown");
     return 0;
 }
