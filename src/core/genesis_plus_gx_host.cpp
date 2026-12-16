@@ -8,6 +8,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <sys/stat.h>
 #include <vector>
 
@@ -22,6 +23,9 @@ constexpr unsigned kAudioFrame = XSDK_AUDIO_FRAME_SAMPLES;
 constexpr size_t kAudioRingCapacity = 8192U;
 constexpr size_t kMaximumSaveBytes = 32U * 1024U * 1024U;
 constexpr unsigned kSaveSlots = 10U;
+constexpr uint32_t kSaveStateVersion = 1U;
+constexpr size_t kSaveStateHeaderBytes = 24U;
+constexpr char kSaveStateMagic[] = "GXST";
 
 struct CoreState {
     bool initialized = false;
@@ -382,6 +386,82 @@ bool make_state_path(unsigned slot, char path[192])
     return n > 0 && n < 192;
 }
 
+void store_u32_le(uint8_t *destination, uint32_t value)
+{
+    destination[0] = static_cast<uint8_t>(value);
+    destination[1] = static_cast<uint8_t>(value >> 8U);
+    destination[2] = static_cast<uint8_t>(value >> 16U);
+    destination[3] = static_cast<uint8_t>(value >> 24U);
+}
+
+void store_u64_le(uint8_t *destination, uint64_t value)
+{
+    for (unsigned i = 0U; i < 8U; ++i)
+        destination[i] = static_cast<uint8_t>(value >> (i * 8U));
+}
+
+uint32_t load_u32_le(const uint8_t *source)
+{
+    return static_cast<uint32_t>(source[0]) |
+           (static_cast<uint32_t>(source[1]) << 8U) |
+           (static_cast<uint32_t>(source[2]) << 16U) |
+           (static_cast<uint32_t>(source[3]) << 24U);
+}
+
+uint64_t load_u64_le(const uint8_t *source)
+{
+    uint64_t value = 0U;
+    for (unsigned i = 0U; i < 8U; ++i)
+        value |= static_cast<uint64_t>(source[i]) << (i * 8U);
+    return value;
+}
+
+uint32_t save_state_crc32(const uint8_t *data, size_t bytes)
+{
+    uint32_t crc = 0xFFFFFFFFU;
+    for (size_t i = 0U; i < bytes; ++i) {
+        crc ^= data[i];
+        for (unsigned bit = 0U; bit < 8U; ++bit)
+            crc = (crc >> 1U) ^ (0xEDB88320U & (0U - (crc & 1U)));
+    }
+    return ~crc;
+}
+
+bool decode_save_state(const std::vector<uint8_t> &file,
+                       size_t expected_payload_bytes,
+                       gx_save_slot_info *info)
+{
+    if (info != nullptr)
+        *info = {};
+    if (file.size() < kSaveStateHeaderBytes ||
+        std::memcmp(file.data(), kSaveStateMagic, 4U) != 0)
+        return false;
+
+    const uint32_t version = load_u32_le(file.data() + 4U);
+    const uint32_t payload_bytes = load_u32_le(file.data() + 8U);
+    const uint32_t expected_crc = load_u32_le(file.data() + 12U);
+    const uint64_t saved_at = load_u64_le(file.data() + 16U);
+    if (version != kSaveStateVersion ||
+        payload_bytes == 0U ||
+        payload_bytes > kMaximumSaveBytes ||
+        file.size() != kSaveStateHeaderBytes + payload_bytes ||
+        (expected_payload_bytes != 0U &&
+         payload_bytes != expected_payload_bytes))
+        return false;
+
+    const uint8_t *payload = file.data() + kSaveStateHeaderBytes;
+    if (save_state_crc32(payload, payload_bytes) != expected_crc)
+        return false;
+
+    if (info != nullptr) {
+        info->exists = true;
+        info->valid = true;
+        info->saved_at_utc = saved_at;
+        info->payload_bytes = payload_bytes;
+    }
+    return true;
+}
+
 void load_sram()
 {
     char path[160];
@@ -620,21 +700,55 @@ bool gx_gpgx_save_sram(void)
     return true;
 }
 
+bool gx_gpgx_save_slot_info(unsigned slot, gx_save_slot_info *info)
+{
+    if (info == nullptr || slot >= kSaveSlots || !g.loaded)
+        return false;
+    *info = {};
+    char path[192];
+    if (!make_state_path(slot, path))
+        return false;
+
+    struct stat file_status{};
+    if (stat(path, &file_status) != 0 || S_ISDIR(file_status.st_mode))
+        return true;
+    info->exists = true;
+
+    std::vector<uint8_t> file;
+    if (!read_file(path, file, kMaximumSaveBytes + kSaveStateHeaderBytes))
+        return true;
+    (void)decode_save_state(file, retro_serialize_size(), info);
+    info->exists = true;
+    return true;
+}
+
 bool gx_gpgx_save_state(unsigned slot)
 {
     if (!g.loaded || slot >= kSaveSlots)
         return false;
     const size_t bytes = retro_serialize_size();
-    if (bytes == 0U || bytes > kMaximumSaveBytes)
+    if (bytes == 0U || bytes > kMaximumSaveBytes ||
+        bytes > UINT32_MAX)
         return false;
-    std::vector<uint8_t> state(bytes);
-    if (!retro_serialize(state.data(), state.size()))
+    std::vector<uint8_t> payload(bytes);
+    if (!retro_serialize(payload.data(), payload.size()))
         return false;
+
+    std::vector<uint8_t> file(kSaveStateHeaderBytes + bytes, 0U);
+    std::memcpy(file.data(), kSaveStateMagic, 4U);
+    store_u32_le(file.data() + 4U, kSaveStateVersion);
+    store_u32_le(file.data() + 8U, static_cast<uint32_t>(bytes));
+    store_u32_le(file.data() + 12U, save_state_crc32(payload.data(), payload.size()));
+    const std::time_t now = std::time(nullptr);
+    store_u64_le(file.data() + 16U,
+        now >= 0 ? static_cast<uint64_t>(now) : 0U);
+    std::memcpy(file.data() + kSaveStateHeaderBytes,
+                payload.data(), payload.size());
 
     (void)ensure_directory(g.state_dir);
     char path[192];
     if (!make_state_path(slot, path) ||
-        !write_atomic(path, state.data(), state.size())) {
+        !write_atomic(path, file.data(), file.size())) {
         xsdk_log_write("GENESIS CORE: save state write failed (slot %u)", slot);
         return false;
     }
@@ -652,10 +766,14 @@ bool gx_gpgx_load_state(unsigned slot)
     char path[192];
     if (!make_state_path(slot, path))
         return false;
-    std::vector<uint8_t> state;
-    if (!read_file(path, state, kMaximumSaveBytes) || state.size() != expected)
+    std::vector<uint8_t> file;
+    if (!read_file(path, file, kMaximumSaveBytes + kSaveStateHeaderBytes))
         return false;
-    return retro_unserialize(state.data(), state.size());
+    gx_save_slot_info info{};
+    if (!decode_save_state(file, expected, &info))
+        return false;
+    return retro_unserialize(file.data() + kSaveStateHeaderBytes,
+                             info.payload_bytes);
 }
 
 void gx_gpgx_shutdown(void)

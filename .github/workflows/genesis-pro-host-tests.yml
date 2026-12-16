@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/genesis-pro-roadmap-20261215
+      - feature/genesis-pro-runtime-settings-20261216
     paths:
       - "src/menu/**"
       - "src/library/**"
@@ -13,6 +14,7 @@ on:
   pull_request:
     branches:
       - feature/genesis-pro-roadmap-20261215
+      - feature/genesis-pro-runtime-settings-20261216
 
 jobs:
   host-tests:
@@ -40,6 +42,7 @@ jobs:
         run: python -m unittest discover -s tests -p "test_generate_ui_assets.py" -v
       - name: Test standalone static core IO patch
         run: python -m unittest discover -s tests -p "test_patch_genesis_plus_gx_static_io.py" -v
-
       - name: Test XSDK ImGui sampler callback patch
         run: python -m unittest discover -s tests -p "test_patch_imgui_xsdk_sampler.py" -v
+      - name: Test XSDK timezone fallback patch
+        run: python -m unittest discover -s tests -p "test_patch_xsdk_timezone.py" -v

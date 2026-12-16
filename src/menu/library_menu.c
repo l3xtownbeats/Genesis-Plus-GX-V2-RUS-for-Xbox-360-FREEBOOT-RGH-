@@ -355,36 +355,41 @@ bool gx_main_menu_layout_compute(float viewport_width,
     layout->canvas.width = canvas_width;
     layout->canvas.height = canvas_height;
 
-    /* Proportions are measured from the approved 1672x941 reference.
-       Keep the broad central negative space and preserve the console artwork
-       visible beneath the panels. All positions remain canvas-relative. */
+    /* Reference composition is authored at exactly 1280x720.
+       Ratios below preserve the measured pixel rectangles at 720p and scale
+       proportionally to 1080p without shifting the panels into safe-area
+       margins. */
+#define GX_X(value) ((value) / 1280.0f)
+#define GX_Y(value) ((value) / 720.0f)
     layout->brand = gx_layout_rect(&layout->canvas,
-        0.032f, 0.022f, 0.340f, 0.095f);
+        GX_X(42), GX_Y(19), GX_X(340), GX_Y(74));
     layout->platform_logos = gx_layout_rect(&layout->canvas,
-        0.690f, 0.025f, 0.285f, 0.085f);
+        GX_X(897), GX_Y(25), GX_X(343), GX_Y(40));
 
     layout->library_panel = gx_layout_rect(&layout->canvas,
-        0.086f, 0.141f, 0.387f, 0.544f);
+        GX_X(113), GX_Y(105), GX_X(500), GX_Y(394));
     layout->library_categories = gx_layout_rect(&layout->canvas,
-        0.118f, 0.222f, 0.332f, 0.058f);
+        GX_X(158), GX_Y(163), GX_X(382), GX_Y(30));
     layout->library_list = gx_layout_rect(&layout->canvas,
-        0.096f, 0.283f, 0.363f, 0.335f);
+        GX_X(126), GX_Y(207), GX_X(474), GX_Y(255));
 
     layout->selected_game_panel = gx_layout_rect(&layout->canvas,
-        0.638f, 0.140f, 0.316f, 0.717f);
+        GX_X(831), GX_Y(103), GX_X(408), GX_Y(522));
     layout->selected_game_cover = gx_layout_rect(&layout->canvas,
-        0.662f, 0.210f, 0.272f, 0.200f);
+        GX_X(861), GX_Y(154), GX_X(353), GX_Y(145));
     layout->selected_game_title = gx_layout_rect(&layout->canvas,
-        0.665f, 0.425f, 0.270f, 0.045f);
+        GX_X(861), GX_Y(314), GX_X(353), GX_Y(34));
     layout->selected_game_metadata = gx_layout_rect(&layout->canvas,
-        0.665f, 0.480f, 0.270f, 0.135f);
+        GX_X(861), GX_Y(357), GX_X(353), GX_Y(91));
     layout->quick_settings = gx_layout_rect(&layout->canvas,
-        0.665f, 0.630f, 0.270f, 0.190f);
+        GX_X(861), GX_Y(455), GX_X(353), GX_Y(128));
     layout->launch_status = gx_layout_rect(&layout->canvas,
-        0.665f, 0.812f, 0.270f, 0.040f);
+        GX_X(861), GX_Y(590), GX_X(353), GX_Y(24));
 
     layout->controller_hints = gx_layout_rect(&layout->canvas,
-        0.013f, 0.899f, 0.960f, 0.058f);
+        GX_X(18), GX_Y(657), GX_X(1243), GX_Y(41));
+#undef GX_X
+#undef GX_Y
 
     return true;
 }
