@@ -31,25 +31,25 @@ jobs:
       - name: Cache Vulkan SDK
         uses: actions/cache@v6
         with:
-          path: C:\\VulkanSDK
+          path: C:\VulkanSDK
           key: ${{ runner.os }}-vulkan-sdk-xenia-canary-20261217
           restore-keys: ${{ runner.os }}-vulkan-sdk-
 
       - name: Install Vulkan SDK with shader tools
         shell: pwsh
         run: |
-          if (-not (Test-Path "C:\\VulkanSDK")) {
+          if (-not (Test-Path "C:\VulkanSDK")) {
             Invoke-WebRequest -Uri "https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-sdk.exe" -OutFile "vulkan-sdk.exe"
             $installer = Start-Process -FilePath "vulkan-sdk.exe" -ArgumentList "--accept-licenses", "--default-answer", "--confirm-command", "install" -NoNewWindow -Wait -PassThru
             if ($installer.ExitCode -ne 0) { throw "Vulkan SDK installer failed: $($installer.ExitCode)" }
           }
-          $version = Get-ChildItem -Path "C:\\VulkanSDK" -Directory | Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty Name
+          $version = Get-ChildItem -Path "C:\VulkanSDK" -Directory | Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty Name
           if (-not $version) { throw "Vulkan SDK installation not found." }
-          $env:VULKAN_SDK = "C:\\VulkanSDK\\$version"
-          "$env:VULKAN_SDK\\Bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $env:VULKAN_SDK = "C:\VulkanSDK\$version"
+          "$env:VULKAN_SDK\Bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           "VULKAN_SDK=$env:VULKAN_SDK" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           foreach ($tool in @("glslangValidator", "spirv-opt", "spirv-dis")) {
-            $toolPath = Join-Path $env:VULKAN_SDK "Bin\\$tool.exe"
+            $toolPath = Join-Path $env:VULKAN_SDK "Bin\$tool.exe"
             if (-not (Test-Path $toolPath)) { throw "Required Vulkan tool missing: $toolPath" }
             & $toolPath --version
           }
@@ -58,7 +58,13 @@ jobs:
         shell: pwsh
         working-directory: xenia-canary
         run: |
-          $submodules = (Select-String -CaseSensitive '(?<=path = )(?!third_party\\/xbyak_aarch64).+' .gitmodules).Matches.Value
+          $repoRoot = (Resolve-Path .).Path
+          & "$env:WINDIR\System32\subst.exe" X: /D 2>$null
+          & "$env:WINDIR\System32\subst.exe" X: $repoRoot
+          if ($LASTEXITCODE -ne 0) { throw "Could not create short X: drive for Xenia checkout." }
+          Set-Location "X:\"
+          git config --global core.longpaths true
+          $submodules = (Select-String -CaseSensitive '(?<=path = )(?!third_party/xbyak_aarch64).+' .gitmodules).Matches.Value
           git submodule update --init --depth=1 -j $env:NUMBER_OF_PROCESSORS $submodules
           if ($LASTEXITCODE -ne 0) { throw "Xenia submodule checkout failed." }
 
@@ -66,6 +72,11 @@ jobs:
         shell: pwsh
         working-directory: xenia-canary
         run: |
+          $repoRoot = (Resolve-Path .).Path
+          & "$env:WINDIR\System32\subst.exe" X: /D 2>$null
+          & "$env:WINDIR\System32\subst.exe" X: $repoRoot
+          if ($LASTEXITCODE -ne 0) { throw "Could not map Xenia checkout to X:." }
+          Set-Location "X:\"
           python xenia-build.py build --config=debug --target=xenia-app --cmake-define XENIA_ENABLE_GPU_TRACE=ON
           if ($LASTEXITCODE -ne 0) { throw "Xenia Debug build failed." }
 
@@ -74,7 +85,12 @@ jobs:
         shell: pwsh
         working-directory: xenia-canary
         run: |
-          $exe = "build\\bin\\Windows\\Debug\\xenia_canary.exe"
+          $repoRoot = (Resolve-Path .).Path
+          & "$env:WINDIR\System32\subst.exe" X: /D 2>$null
+          & "$env:WINDIR\System32\subst.exe" X: $repoRoot
+          if ($LASTEXITCODE -ne 0) { throw "Could not map Xenia checkout to X:." }
+          Set-Location "X:\"
+          $exe = "build\bin\Windows\Debug\xenia_canary.exe"
           if (-not (Test-Path $exe) -or (Get-Item $exe).Length -le 100000) {
             throw "Debug Xenia executable missing or too small: $exe"
           }
