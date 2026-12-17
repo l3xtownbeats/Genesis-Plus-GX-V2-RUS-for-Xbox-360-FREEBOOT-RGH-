@@ -1,0 +1,96 @@
+name: Xenia GPU Trace Diagnostic
+
+on:
+  push:
+    branches:
+      - diagnostics/xenia-gpu-trace-20261217
+    paths:
+      - .github/workflows/xenia-gpu-trace.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-trace:
+    name: Build Xenia Canary with GPU tracing
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 120
+    env:
+      POWERSHELL_TELEMETRY_OPTOUT: 1
+
+    steps:
+      - name: Checkout Xenia Canary
+        uses: actions/checkout@v6
+        with:
+          repository: xenia-canary/xenia-canary
+          ref: canary_experimental
+          path: xenia-canary
+          fetch-depth: 0
+
+      - name: Cache Vulkan SDK
+        uses: actions/cache@v6
+        with:
+          path: C:\\VulkanSDK
+          key: ${{ runner.os }}-vulkan-sdk-xenia-canary-20261217
+          restore-keys: ${{ runner.os }}-vulkan-sdk-
+
+      - name: Install Vulkan SDK with shader tools
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\\VulkanSDK")) {
+            Invoke-WebRequest -Uri "https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-sdk.exe" -OutFile "vulkan-sdk.exe"
+            $installer = Start-Process -FilePath "vulkan-sdk.exe" -ArgumentList "--accept-licenses", "--default-answer", "--confirm-command", "install" -NoNewWindow -Wait -PassThru
+            if ($installer.ExitCode -ne 0) { throw "Vulkan SDK installer failed: $($installer.ExitCode)" }
+          }
+          $version = Get-ChildItem -Path "C:\\VulkanSDK" -Directory | Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty Name
+          if (-not $version) { throw "Vulkan SDK installation not found." }
+          $env:VULKAN_SDK = "C:\\VulkanSDK\\$version"
+          "$env:VULKAN_SDK\\Bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "VULKAN_SDK=$env:VULKAN_SDK" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          foreach ($tool in @("glslangValidator", "spirv-opt", "spirv-dis")) {
+            $toolPath = Join-Path $env:VULKAN_SDK "Bin\\$tool.exe"
+            if (-not (Test-Path $toolPath)) { throw "Required Vulkan tool missing: $toolPath" }
+            & $toolPath --version
+          }
+
+      - name: Download Xenia submodules
+        shell: pwsh
+        working-directory: xenia-canary
+        run: |
+          $submodules = (Select-String -CaseSensitive '(?<=path = )(?!third_party\\/xbyak_aarch64).+' .gitmodules).Matches.Value
+          git submodule update --init --depth=1 -j $env:NUMBER_OF_PROCESSORS $submodules
+          if ($LASTEXITCODE -ne 0) { throw "Xenia submodule checkout failed." }
+
+      - name: Build Xenia Debug with trace capture enabled
+        shell: pwsh
+        working-directory: xenia-canary
+        run: |
+          python xenia-build.py build --config=debug --target=xenia-app --cmake-define XENIA_ENABLE_GPU_TRACE=ON
+          if ($LASTEXITCODE -ne 0) { throw "Xenia Debug build failed." }
+
+      - name: Package diagnostic executable
+        id: package
+        shell: pwsh
+        working-directory: xenia-canary
+        run: |
+          $exe = "build\\bin\\Windows\\Debug\\xenia_canary.exe"
+          if (-not (Test-Path $exe) -or (Get-Item $exe).Length -le 100000) {
+            throw "Debug Xenia executable missing or too small: $exe"
+          }
+          $archive = "xenia_canary_gpu_trace_debug.7z"
+          7z a $archive $exe LICENSE -mx9 -bb3
+          if ($LASTEXITCODE -ne 0 -or (Get-Item $archive).Length -le 100000) {
+            throw "Diagnostic Xenia archive creation failed."
+          }
+          "archive=$archive" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Get-FileHash $archive -Algorithm SHA256
+
+      - name: Upload Xenia GPU trace diagnostic
+        uses: actions/upload-artifact@v7
+        with:
+          name: xenia-canary-gpu-trace-debug
+          path: xenia-canary/${{ steps.package.outputs.archive }}
+          if-no-files-found: error
+          retention-days: 7
+          archive: true
